@@ -1,0 +1,16 @@
+<script type="module">
+// login Google opcional (Firebase) só para guardar o andamento na nuvem
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app=initializeApp({apiKey:'AIzaSyDXT0ZbZxlZAH9cPEGkhp4cacXEksZJs6o',authDomain:'conserta-ou-gambiarra.firebaseapp.com',projectId:'conserta-ou-gambiarra',storageBucket:'conserta-ou-gambiarra.firebasestorage.app',messagingSenderId:'904112167543',appId:'1:904112167543:web:ecf08a9a8baeeb509a0472'});
+const auth=getAuth(app),db=getFirestore(app);
+const N=window.NUV={user:null,
+ async entrar(){const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-environment','auth/cancelled-popup-request'].includes(e.code))return signInWithRedirect(auth,p);if(e.code!=='auth/popup-closed-by-user')throw e}},
+ sair:()=>signOut(auth),
+ async ler(){const d=await getDoc(doc(db,'saves',N.user.uid));return d.exists()?d.data():null},
+ gravar:(s,meta)=>setDoc(doc(db,'saves',N.user.uid),{s,...meta,em:serverTimestamp()})};
+getRedirectResult(auth).catch(()=>{});
+onAuthStateChanged(auth,u=>{N.user=u?{uid:u.uid,nome:u.displayName||'',email:u.email||''}:null;dispatchEvent(new Event('nuv'))});
+dispatchEvent(new Event('nuv'));
+</script>

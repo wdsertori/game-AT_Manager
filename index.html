@@ -117,7 +117,7 @@ body.loj #cena{height:clamp(140px,calc(100dvh - 474px),min(60vw,46dvh))}
 @keyframes ei{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}.ei>*{transform-box:fill-box;transform-origin:center;animation:ei .6s ease-in-out infinite}
 .tl{touch-action:none}#arr{position:fixed;left:0;top:0;width:60px;height:60px;pointer-events:none;z-index:60;filter:drop-shadow(0 6px 6px #0006)}#arr svg{width:100%;height:100%}#pal .alvo{filter:drop-shadow(0 0 5px #ffcb2e) drop-shadow(0 0 3px #fff)}
 #cfg{position:fixed;inset:0;z-index:80;background:#0008;display:flex;align-items:center;justify-content:center}#cfg .cx{background:#fff8e6;border-radius:18px;padding:16px;width:min(330px,90vw);display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px #0007}#cfg h2{margin:0 0 4px}
-#cfg button{display:flex;align-items:center;gap:10px;border:3px solid #e4dcc6;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;text-align:left}#cfg button span{width:30px;font-size:20px;text-align:center}#cfg button b{flex:1;font-size:17px}#cfg button i{font-style:normal;font-size:14px;color:#8c8573}#cfg button.on{border-color:#0d6675}#cfg button.on i{color:#0d6675;font-weight:700}#cfg .gg{opacity:.55}#cfg .gg span{font-weight:900;color:#4285f4}#cfg .fc{justify-content:center;background:#1d1b17;color:#fff;border-color:#1d1b17;font-weight:700}
+#cfg button{display:flex;align-items:center;gap:10px;border:3px solid #e4dcc6;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;text-align:left}#cfg button span{width:30px;font-size:20px;text-align:center}#cfg button b{flex:1;font-size:17px}#cfg button i{font-style:normal;font-size:14px;color:#8c8573}#cfg button.on{border-color:#0d6675}#cfg button.on i{color:#0d6675;font-weight:700}#cfg .gg:disabled{opacity:.55}#cfg .gg span{font-weight:900;color:#4285f4}#cfg button b small{display:block;font-weight:500;font-size:13px;color:#6f6a5c}#cfg .nt2{margin:0 0 6px;font-size:15px;line-height:1.35}#cfg .gg.on{border-color:#4285f4}#cfg .gg.on i{color:#4285f4}#cfg .fc{justify-content:center;background:#1d1b17;color:#fff;border-color:#1d1b17;font-weight:700}
 .nota{font-size:14px;background:#fff3c9;border-radius:8px;padding:4px 8px;margin:4px 0}
 </style>
 <header><div id="hf"></div><span class="n" id="cv"></span><b id="nm"></b><div><span class="n" id="clk"></span><small id="hr"></small></div><button id="run" data-a="run"></button></header>
@@ -623,7 +623,7 @@ function migra(s){if(!s||s.v!==4)return novo();s={...novo(),...s};
 <script>{
 const $=s=>document.querySelector(s),calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ui={tab:'oficina',job:0,sel:0,pe:'orig',o:'p',sub:'t',aba:'',pg:0,abrir:0,med:'',cart:{},mr:'',cl:0,pc:'',par:'',ch:'',vista:'',tr:[],fer:'mao',gra:'',pop:'',zoom:0,conf:'',run:false,busy:false,fx:'',msg:''};
-const CH='jogo-manutencao-v4',salva=()=>{try{localStorage.setItem(CH,JSON.stringify(S))}catch(e){}};
+const CH='jogo-manutencao-v4',salva=()=>{try{localStorage.setItem(CH,JSON.stringify(S));localStorage.setItem('cg-salvo-em',String(Date.now()))}catch(e){}if(typeof salvaNuvem==='function')salvaNuvem()};
 const rc=(x,y,w,h,f,r=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,ci=(x,y,r,f,k='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${k}/>`,ln=(d,c,w=4)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 // desenhos dos equipamentos em 120 x 90, apoiados na base
 const SP={
@@ -1121,6 +1121,21 @@ function pDia(){const a=['cli','cus','his','alb'].includes(ui.aba)?ui.aba:'ger',
 const pEv=e=>`<div class="c">${e.sub?`<small>${e.sub}</small>`:''}<h2>${e.t}</h2><p>${e.d}</p>${e.ls?`<div class="r en"><div>${e.ls.map(([k,ok])=>`<span class="${ok?'ok':'no'}">${ico(k)} ${ok?'✓':'✗'}</span>`).join('')}</div><b class="n">+${$$(e.rec)}</b></div>`:''}${e.leg?`<div class="g g1">${[['custo','Preço: orçamento barato, ou padrão com frete grátis'],['prazo','Prazo: entregar antes de o relógio acabar'],['qual','Qualidade: testado, limpo e sem estrago']].map(x=>`<div>${ico(x[0])} ${x[1]}</div>`).join('')}</div><p>Feche dois dias seguidos no vermelho e a assistência fecha as portas.</p>`:''}<div class="${e.quem?'g g3 qm':e.o.length>3?'g':'g g1'}">${e.o.map((o,i)=>bt('ev|'+i,e.quem?`<svg class="ro" viewBox="10 -2 52 52" aria-hidden="true">${oficial(0,0,1,PERS[i],'',1)}</svg>${o.n}`:o.n,o.s,e.o.length===1?'p':'',o.x)).join('')}</div></div>`;
 // som: sintetizado na hora, sem arquivos; liga no primeiro toque (exigência do iPhone)
 const SOM={on:true,ac:null},CFG={mus:true,som:true,vib:true};try{Object.assign(CFG,JSON.parse(localStorage.getItem('cg-cfg')||'{}'));if(localStorage.getItem('cg-som')==='0')CFG.som=false}catch(e){}SOM.on=CFG.som;
+// nuvem: com login, o save vai para o Firestore (um documento por jogador); antes de enviar, confere se já existe outro jogo lá
+const NV={t:null,envio:0,estado:'',conf:false};
+const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const gBtn=()=>{const N=window.NUV;if(!/(^|\.)github\.io$|^localhost$/.test(location.hostname))return `<button class="gg" disabled><span>G</span><b>Entrar com Google<small>Só no site do jogo: wdsertori.github.io</small></b><i></i></button>`;if(!N)return `<button class="gg" disabled><span>G</span><b>Entrar com Google</b><i>Carregando</i></button>`;
+ if(!N.user)return `<button class="gg"><span>G</span><b>Entrar com Google<small>Opcional: guarda seu jogo na nuvem</small></b><i>Entrar</i></button>`;
+ return `<button class="gg on"><span>G</span><b>${esc(N.user.nome||N.user.email)}<small>${NV.estado==='erro'?'Falhou ao salvar. Tenta de novo sozinho.':NV.envio?'Salvo na nuvem às '+hm(NV.envio):NV.conf?'Conectado':'Conferindo a nuvem…'}</small></b><i>Sair</i></button>`};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const atCfg=()=>abreCfg(1);
+function salvaNuvem(ja){if(!window.NUV?.user||!S||!NV.conf)return;clearTimeout(NV.t);const go=async()=>{try{await NUV.gravar(JSON.stringify(S),{dia:dia(),nome:S.nome||'',h:S.h});NV.envio=Date.now();NV.estado='ok'}catch(e){NV.estado='erro'}atCfg()};if(ja)go();else NV.t=setTimeout(go,Math.max(1500,40000-(Date.now()-NV.envio)))}
+function escolheSave(d){const w=document.createElement('div');w.id='cfg';const dn=d.em?.toDate?d.em.toDate().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+ w.innerHTML=`<div class="cx"><h2>Jogo salvo na nuvem</h2><p class="nt2">Na sua conta: <b>${esc(d.nome||'sem nome')}</b>, dia ${d.dia||1}${dn?' · salvo em '+dn:''}.<br>Neste aparelho: <b>${esc(S.nome||'sem nome')}</b>, dia ${dia()}.</p><button data-n="nuv"><span>☁</span><b>Continuar o da nuvem</b></button><button data-n="loc"><span>📱</span><b>Ficar com o deste aparelho<small>Substitui o da nuvem</small></b></button></div>`;
+ w.addEventListener('click',x=>{x.stopPropagation();const b=x.target.closest('[data-n]');if(!b)return;if(b.dataset.n==='nuv'){try{localStorage.setItem(CH,d.s);localStorage.setItem('cg-salvo-em',String(Date.now()))}catch(e){}location.reload()}else{NV.conf=true;w.remove();salvaNuvem(true)}});$('#cfg')?.remove();document.body.appendChild(w)}
+addEventListener('nuv',async()=>{if(!window.NUV?.user){NV.conf=false;NV.envio=0;atCfg();return}atCfg();if(NV.conf||NV.lendo)return;NV.lendo=1;
+ try{const d=await NUV.ler();if(!d||(S&&d.s===JSON.stringify(S))){NV.conf=true;if(!d)salvaNuvem(true)}else if(!S||!S.nome){try{localStorage.setItem(CH,d.s)}catch(e){}location.reload()}else escolheSave(d)}catch(e){NV.estado='erro'}NV.lendo=0;atCfg()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&NV.conf)salvaNuvem(true)});
 const salvaCfg=()=>{try{localStorage.setItem('cg-cfg',JSON.stringify(CFG))}catch(e){}};
 const vib=p=>{try{CFG.vib&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function ac_(){try{if(!SOM.ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SOM.ac=new C()}if(SOM.ac.state==='suspended')SOM.ac.resume();return SOM.ac}catch(e){return null}}
@@ -1135,9 +1150,9 @@ function musTick(){const a=SOM.ac;if(!a||!CFG.mus||a.state!=='running')return;if
  while(MUS.nx<a.currentTime+.3){const i=MUS.st%64,b=BAI[Math.floor(i/8)%4],t=MUS.nx;if(MEL[i])nota(MEL[i],t,e8*1.6,'square',.035);if(i%4===0)nota(b,t,e8*3,'triangle',.11);if(i%4===2)nota(b+12,t,e8*1.5,'triangle',.06);MUS.st++;MUS.nx+=e8}}
 function musica(){clearInterval(MUS.iv);MUS.iv=null;if(CFG.mus&&ac_()){MUS.nx=0;MUS.iv=setInterval(musTick,90)}}
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden)SOM.ac?.suspend();else if(CFG.mus||CFG.som)SOM.ac?.resume()}catch(e){}});
-function abreCfg(){let d=$('#cfg');if(d){d.remove();return}d=document.createElement('div');d.id='cfg';const lin=(k,n,ic)=>`<button data-c="${k}" class="${CFG[k]?'on':''}"><span>${ic}</span><b>${n}</b><i>${CFG[k]?'Ligado':'Desligado'}</i></button>`;
- d.innerHTML=`<div class="cx"><h2>Configurações</h2>${lin('mus','Música','♪')}${lin('som','Sons','🔊')}${lin('vib','Vibração','📳')}<button class="gg" disabled><span>G</span><b>Entrar com Google</b><i>Em breve</i></button><button class="fc">Fechar</button></div>`;
- d.addEventListener('click',x=>{x.stopPropagation();const b=x.target.closest('[data-c]');if(b){const k=b.dataset.c;CFG[k]=!CFG[k];SOM.on=CFG.som;salvaCfg();if(k==='mus')musica();if(k==='som'&&CFG.som){ac_();som('bip')}if(k==='vib')vib(40);d.remove();abreCfg();return}if(x.target===d||x.target.closest('.fc'))d.remove()});document.body.appendChild(d)}
+function abreCfg(re){let d=$('#cfg');if(d){d.remove();if(!re)return}else if(re)return;d=document.createElement('div');d.id='cfg';const lin=(k,n,ic)=>`<button data-c="${k}" class="${CFG[k]?'on':''}"><span>${ic}</span><b>${n}</b><i>${CFG[k]?'Ligado':'Desligado'}</i></button>`;
+ d.innerHTML=`<div class="cx"><h2>Configurações</h2>${lin('mus','Música','♪')}${lin('som','Sons','🔊')}${lin('vib','Vibração','📳')}${gBtn()}<button class="fc">Fechar</button></div>`;
+ d.addEventListener('click',x=>{x.stopPropagation();const b=x.target.closest('[data-c]');if(b){const k=b.dataset.c;CFG[k]=!CFG[k];SOM.on=CFG.som;salvaCfg();if(k==='mus')musica();if(k==='som'&&CFG.som){ac_();som('bip')}if(k==='vib')vib(40);d.remove();abreCfg();return}if(x.target.closest('.gg')&&window.NUV){if(NUV.user){NUV.sair()}else{NUV.entrar().catch(e=>{NV.estado='erro';atCfg()})}return}if(x.target===d||x.target.closest('.fc'))d.remove()});document.body.appendChild(d)}
 addEventListener('click',x=>{if(!x.target.closest('#snd'))return;x.stopPropagation();abreCfg()},true);
 addEventListener('pointerdown',()=>{if(CFG.som||CFG.mus){ac_();musica()}},{capture:true,once:true});
 const LOJA_A=['loja','cartao','rede','anuncio','mudar','uniforme','adm','cursoAdm','contratar','abrirEmp','melhorar'];
@@ -1202,4 +1217,20 @@ setInterval(()=>{if(dedo||!ui.run||ui.busy||document.hidden)return;const ids=S.j
 addEventListener('resize',()=>S&&cena());
 function start(d){let s=d?.S;if(!s)try{s=JSON.parse(localStorage.getItem(CH))}catch(e){}S=migra(s);if(S.nome&&!S.evs.length)abre();tela()}
 window.claude?.hot?.snapshot?.(()=>({S}));window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-}</script></body></html>
+}</script><script type="module">
+// login Google opcional (Firebase) só para guardar o andamento na nuvem
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app=initializeApp({apiKey:'AIzaSyDXT0ZbZxlZAH9cPEGkhp4cacXEksZJs6o',authDomain:'conserta-ou-gambiarra.firebaseapp.com',projectId:'conserta-ou-gambiarra',storageBucket:'conserta-ou-gambiarra.firebasestorage.app',messagingSenderId:'904112167543',appId:'1:904112167543:web:ecf08a9a8baeeb509a0472'});
+const auth=getAuth(app),db=getFirestore(app);
+const N=window.NUV={user:null,
+ async entrar(){const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await signInWithPopup(auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-environment','auth/cancelled-popup-request'].includes(e.code))return signInWithRedirect(auth,p);if(e.code!=='auth/popup-closed-by-user')throw e}},
+ sair:()=>signOut(auth),
+ async ler(){const d=await getDoc(doc(db,'saves',N.user.uid));return d.exists()?d.data():null},
+ gravar:(s,meta)=>setDoc(doc(db,'saves',N.user.uid),{s,...meta,em:serverTimestamp()})};
+getRedirectResult(auth).catch(()=>{});
+onAuthStateChanged(auth,u=>{N.user=u?{uid:u.uid,nome:u.displayName||'',email:u.email||''}:null;dispatchEvent(new Event('nuv'))});
+dispatchEvent(new Event('nuv'));
+</script>
+</body></html>
