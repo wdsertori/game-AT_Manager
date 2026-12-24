@@ -58,11 +58,11 @@ function salaVB(C){const ce=$('#cena'),W=ce?.clientWidth||400,H=ce?.clientHeight
 // desenha a gente com o relógio (pisca, respira, acena)
 function salaGente(t){const el=document.getElementById('sgente'),G=ui.salaG;if(!el||!G)return;ISO.proj(G.nm);const C=G.C,obj=[];let fx='';
  for(const g of G.gente){const pos=ISO.piso(g.p.u,g.p.v),o={...g.o,e:g.e,pose:g.pose,vira:g.p.vira,t,seed:g.seed};
-  let s=CHIBI.desenha({...o,x:pos[0],y:pos[1],esc:C.cesc});
-  if(g.sel)s=`<ellipse cx="${pos[0]}" cy="${pos[1]+4}" rx="${46*C.cesc}" ry="${17*C.cesc}" fill="#ffcb2e" opacity=".55"/>`+s;
-  if(g.a)s=`<g data-a="${g.a}" style="cursor:pointer">${s}<rect x="${pos[0]-45*C.cesc}" y="${pos[1]-180*C.cesc}" width="${90*C.cesc}" height="${185*C.cesc}" fill="transparent"/></g>`;
+  const ce=g.esc||C.cesc;let s=CHIBI.desenha({...o,x:pos[0],y:pos[1],esc:ce});
+  if(g.sel)s=`<ellipse cx="${pos[0]}" cy="${pos[1]+4}" rx="${46*ce}" ry="${17*ce}" fill="#ffcb2e" opacity=".55"/>`+s;
+  if(g.a)s=`<g data-a="${g.a}" style="cursor:pointer">${s}<rect x="${pos[0]-45*ce}" y="${pos[1]-180*ce}" width="${90*ce}" height="${185*ce}" fill="transparent"/></g>`;
   obj.push({y:pos[1]+1,g:s});
-  if(g.efs){const a=CHIBI.ancora(o,pos[0],pos[1],C.cesc);for(const ef of g.efs){
+  if(g.efs){const a=CHIBI.ancora(o,pos[0],pos[1],ce);for(const ef of g.efs){
    if(ef==='alerta'||ef==='alerta2')fx+=CHIBI.efeito(ef,a.balao.x,a.balao.y,t,C.cesc*.62);
    else if(ef==='vapor')fx+=CHIBI.efeito('vapor',a.cabeca.x,a.cabeca.y,t,C.cesc*1.1);
    else fx+=CHIBI.efeito(ef,a.cabeca.x,a.cabeca.y,t,C.cesc*.62)}}}
@@ -73,3 +73,7 @@ addEventListener('pointerdown',()=>salaDedo=1,true);addEventListener('pointerup'
 (function salaLoop(now){if(!salaDedo&&now-salaUlt>110&&!document.hidden){salaUlt=now;salaGente(calmo?0:(now-salaT0)/1000)}requestAnimationFrame(salaLoop)})(performance.now());
 // rosto do cliente nos cartões: o busto do chibi
 const rostoChibi=(c,hu=0)=>c?`<svg class="ro" viewBox="-44 -176 88 92" aria-hidden="true">${CHIBI.desenha({...chibiDe(gen(c)),e:hu>0?'feliz':hu<0?'bravo':'neutro',pose:'parado',vira:1,t:0,seed:c.id})}</svg>`:'';
+
+// escolha do personagem: os 6 na garagem, acenando; tocar num deles escolhe
+function salaQuem(ui){const svg=salaMonta(ui,null,[],null,'');const C=SALA.garagem,pos=[[300,150],[380,260],[460,370],[200,300],[280,410],[360,500]];
+ ui.salaG.gente=PERS.map((p,i)=>({o:{...chibiDe(p,'tecnico'),bone:false},p:{u:pos[i][0],v:pos[i][1],vira:1},e:'feliz',pose:i%2?'tchau':'cintura',seed:40+i,a:'ev|'+i,esc:1.55}));return svg.replace('aria-label="Oficina com técnico e clientes"','aria-label="Escolha quem vai abrir a oficina"')}
