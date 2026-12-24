@@ -238,8 +238,8 @@ function dicaRara(){const d=S.dor;if(!d)return '';S.dor=0;const m=S.dic||={u:-99
   instr:n&&!tem(d.x)&&`No improviso demora mais e às vezes engana. ${n} na Loja resolve isso.`,
   gasta:n&&`${n} está no fim da vida e pode quebrar no meio do serviço. Troque na Loja.`,
   pratica:'Cada conserto do mesmo aparelho te dá prática: o verde cresce e tudo fica mais rápido.',
-  recep:!S.adm&&vaga&&S.cash>=300&&'Perdendo gente no balcão? Uma recepção atende na hora. Veja em Loja, Equipe.',
-  tecnico:vaga&&S.cash>=500&&'Serviço demais para duas mãos? Um técnico toca parte da fila. Veja em Loja, Equipe.'}[d.k];
+  recep:!S.adm&&vaga&&S.cash>=300&&'Perdendo gente no balcão? Uma recepção atende na hora. Veja na Cidade, Agência de empregos.',
+  tecnico:vaga&&S.cash>=500&&'Serviço demais para duas mãos? Um técnico toca parte da fila. Veja na Cidade, Agência de empregos.'}[d.k];
  if(!txt)return '';m.u=S.h;m.n[id]=(m.n[id]||0)+1;m.h[id]=S.h;return txt}
 function usa(t,g){const f=S.fer[t];if(!f)return '';const fr=barra(t)<.25;if(fr)doi('gasta',t);f.r-=g;if(f.r<=0||fr&&R()<.07*g){delete S.fer[t];return ' '+diz(`Quebrou: ${TOOLS[t].n}.`)}return ''}
 const autR=r=>clamp((S.aut[r]||0)+(S.mkt.an[r]>S.h?28:0),0,100),autd=(r,d)=>{S.aut[r]=clamp((S.aut[r]||0)+(d>0?d*(1.1-(S.aut[r]||0)/100):d),0,100)};
@@ -439,6 +439,9 @@ const A={
  anuncio(r){S.cash-=300;S.mkt.an[r]=S.h+20;autd(r,3);return 'Anúncio no ar por dois dias.'},
  mudar(){S.pr++;S.cash-=PRED[S.pr].p;povoa(S.base);passar(2);return diz('Mudou para: '+PRED[S.pr].n)},
  desculpa(r){S.cash-=200;S.desc=S.h+50;const l=mist(daqui(r).filter(c=>c.fora)).slice(0,3);for(const c of l){c.fora=0;c.t=2;c.prox=S.h+rnd(2,15)}respd(5);S.recG=Math.max(0,(S.recG||0)-1-l.length*.7);return l.length?`${l.length===1?'Uma pessoa topou':l.length+' pessoas toparam'} dar outra chance.`:'Pegou bem no bairro.'},
+ pc(){S.cash-=1800;S.pc=1;return diz('Computador instalado: agora dá para comprar sem sair da oficina.')},
+ banco(v){v=+v;if(bDiv()||v>bLimite())return '';S.cash+=v;S.divs.push({k:2,d:30,v:Math.round(v*bFator()/30)});return diz(`Empréstimo de ${$$(v)} na conta.`)},
+ quitar(){const d=bDiv();if(!d||S.cash<d.v*d.d)return '';S.cash-=d.v*d.d;S.divs=S.divs.filter(x=>x!==d);return diz('Empréstimo quitado.')},
  cadeira(){S.cash-=250;S.cad=1;for(const j of S.jobs)if(j.st==='novo'){j.esp*=2;j.e0*=2}return diz('Cadeiras de espera na oficina: a clientela aguenta o dobro.')},
  uniforme(){S.cash-=180;S.uni=1;respd(9);return diz('Equipe de uniforme novo!')},
  adm(nv=1){nv=+nv||1;S.cash-=nv>=3?700:300;S.adm=1;S.admN=nv;S.admC=0;atende();return diz(nv>=3?'Contratou um Adm experiente.':'Contratou recepção.')},
