@@ -2400,10 +2400,12 @@ const SALA={
   {mv:'sofa',u:40,v:368,vira:-1},{mv:'mesinha',u:150,v:372},{mv:'planta',u:110,v:235,o:{v:2}},{mv:'balcao',u:350,v:320},{mv:'planta',u:440,v:420,o:{v:1}}],
   tec:{u:215,v:140,vira:-1},col:[{u:120,v:120,vira:1},{u:330,v:150,vira:-1}],adm:{u:385,v:285,vira:1},
   cli:[{u:410,v:405,vira:1},{u:52,v:362,vira:-1,sent:1}],chao:{u:360,v:200}},
- galpao:{img:'galpao_iso.webp',esc:.95,cesc:1.35,cx:530,cy:820,itens:[
-  {mv:'caixa',u:241,v:39,so:1,itens:[{k:'alvo',du:0}]}],
-  tec:{u:240,v:117,vira:-1},col:[{u:15,v:97,vira:1},{u:569,v:281,vira:-1}],adm:{u:394,v:106,vira:1},
-  cli:[{u:442,v:304,vira:-1},{u:18,v:355,vira:-1,sent:1}],chao:{u:105,v:-8}}};
+ galpao:{img:'galpao_iso.webp',esc:.9,cesc:1.35,cx:530,cy:820,itens:[
+  {mv:'bancada',u:265,v:-8,o:{tam:'g'},itens:[{k:'alvo',du:-40},{mv:'luminaria',du:118,dv:-18}]},
+  {mv:'bancada',u:38,v:105,vira:-1,o:{tam:'p'},itens:[{eq:'ultrassom',du:0}]},
+  {mv:'balcao',u:440,v:160}],
+  tec:{u:230,v:75,vira:-1},col:[{u:125,v:110,vira:1},{u:325,v:220,vira:-1}],adm:{u:450,v:100,vira:1},
+  cli:[{u:455,v:265,vira:1},{u:18,v:355,vira:-1,sent:1}],chao:{u:360,v:50}}};
 const ISOID={auto:'autoclave',ultra:'ultrassom',foto:'foto',bist:'bisturi',incu:'incubadora',cafe:'cafe',fryer:'fryer',split:'split',jan:'jan',gela:'geladeira',freezer:'freezer',moto:'moto',bike:'bike'};
 const salaDe=()=>S.pr===2?'galpao':S.pr===1?'loja':'garagem';
 // aparência do jogo (gen) -> chibi
