@@ -14,9 +14,15 @@ const SALA={
   {mv:'prateleira',u:28,v:190,vira:-1,o:{slots:[['caixa'],['jan','fryer'],['cafe','foto']]}},
   {mv:'sofa',u:40,v:368,vira:-1},{mv:'mesinha',u:150,v:372},{mv:'planta',u:110,v:235,o:{v:2}},{mv:'balcao',u:350,v:320},{mv:'planta',u:440,v:420,o:{v:1}}],
   tec:{u:215,v:140,vira:-1},col:[{u:120,v:120,vira:1},{u:330,v:150,vira:-1}],adm:{u:385,v:285,vira:1},
-  cli:[{u:410,v:405,vira:1},{u:52,v:362,vira:-1,sent:1}],chao:{u:360,v:200}}};
+  cli:[{u:410,v:405,vira:1},{u:52,v:362,vira:-1,sent:1}],chao:{u:360,v:200}},
+ galpao:{img:'galpao_iso.webp',esc:.9,cesc:1.35,cx:530,cy:820,itens:[
+  {mv:'bancada',u:265,v:-8,o:{tam:'g'},itens:[{k:'alvo',du:-40},{mv:'luminaria',du:118,dv:-18}]},
+  {mv:'bancada',u:38,v:105,vira:-1,o:{tam:'p'},itens:[{eq:'ultrassom',du:0}]},
+  {mv:'balcao',u:440,v:160}],
+  tec:{u:230,v:75,vira:-1},col:[{u:125,v:110,vira:1},{u:325,v:220,vira:-1}],adm:{u:450,v:100,vira:1},
+  cli:[{u:455,v:265,vira:1},{u:18,v:355,vira:-1,sent:1}],chao:{u:360,v:50}}};
 const ISOID={auto:'autoclave',ultra:'ultrassom',foto:'foto',bist:'bisturi',incu:'incubadora',cafe:'cafe',fryer:'fryer',split:'split',jan:'jan',gela:'geladeira',freezer:'freezer',moto:'moto',bike:'bike'};
-const salaDe=()=>S.pr===1?'loja':'garagem';
+const salaDe=()=>S.pr===2?'galpao':S.pr===1?'loja':'garagem';
 // aparência do jogo (gen) -> chibi
 const CAB_M=['curto','curto','curto','calvo','cacheado','curto'],CAB_F=['liso_longo','coque','cacheado','liso_longo','cacheado','coque'],BAIXO=['#2E3447','#3E5C8A','#5a4a3a','#2E3447'];
 function chibiDe(g,tipo='cliente'){const o={tipo,pele:PELE[g.p],cabelo:{cor:CAB[g.c],estilo:g.s?CAB_M[g.h]:CAB_F[g.h]},roupa:{cor:ROU[g.r],cor2:BAIXO[g.r%4],baixo:g.s?'calca':(g.r%3===1?'saia':'calca')}};
@@ -34,7 +40,7 @@ function estEq(j,fx){if(fx==='fumaca'||j.dan)return 'fumaca';if(j.st==='final'&&
 function salaMonta(ui,j,nv,ent,fx){const nm=salaDe(),C=SALA[nm];ISO.proj(nm);const obj=[],gente=[];let fumo=[];
  const jb=j||S.jobs.find(x=>ATV.includes(x.st)&&!S.tecs.some(t=>t.j===x.id)),alvo=jb&&ISOID[jb.eq]?{id:ISOID[jb.eq],st:estEq(jb,j?fx:'')}:null,chao=alvo&&ISO.info(alvo.id).chao;
  for(const it of C.itens){const pos=ISO.piso(it.u,it.v),id=it.eq||it.mv,o={...(it.o||{}),vira:it.vira};
-  let g=`<g transform="translate(${pos[0].toFixed(1)} ${pos[1].toFixed(1)}) scale(${C.esc})">${it.eq?ISO.eq(id,'ok',o):ISO.movel(id,o)}</g>`;
+  let g=it.so?'':`<g transform="translate(${pos[0].toFixed(1)} ${pos[1].toFixed(1)}) scale(${C.esc})">${it.eq?ISO.eq(id,'ok',o):ISO.movel(id,o)}</g>`;
   if(it.itens)for(const sub of it.itens){let sid=sub.eq||sub.mv,st='ok';if(sub.k==='alvo'){if(!alvo||chao)continue;sid=alvo.id;st=alvo.st}
    const p=ISO.ponto(sub.du||0,sub.dv||-6,140,{vira:it.vira}),x=pos[0]+p[0]*C.esc,y=pos[1]+p[1]*C.esc;
    if(st==='fumaca'){const f=ISO.info(sid,{vira:it.vira}).fumacaXY;fumo.push([x+f[0]*C.esc,y+f[1]*C.esc])}
