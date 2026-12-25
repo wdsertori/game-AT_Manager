@@ -1494,6 +1494,31 @@ G.ISO = ISO;
       placa: { cx: 646, cy: 440, w: 440, h: 104, k: -0.49 },
       lado: 'esq', foco: [330, 200, 970, 1040], focoL: [380, 240, 940, 900], anda: [[380, 1215], [990, 880]], esc: 1.1, cor: TEAL }
   ];
+  F.forEach(function (d) { d.W = IW; d.H = IH; d.vert = true; d.fora = [1, 0.57]; });
+  // panorâmicas 2048x1024 (rua dos lados): usadas quando a tela é mais deitada que ~1,1
+  // anda: segmento da calçada em frente à porta (gente.u 0..1), fora: direção "para a rua" (gente.lado e luz no chão)
+  var P = [
+    { nome: 'garagem', img: 'pano_garagem.webp', tipo: 'enrolar', W: 2048, H: 1024, lado: 'esq',
+      porta: { x: 965, y: 540, w: 230, h: 202, k: 0.313 },
+      placa: { cx: 1073, cy: 480, w: 215, h: 70, k: 0.235 },
+      foco: [900, 370, 1250, 850], anda: [[880, 790], [1250, 870]], fora: [-0.62, 0.42], esc: 0.72 },
+    { nome: 'loja', img: 'pano_loja.webp', tipo: 'batente', W: 2048, H: 1024, lado: 'dir',
+      porta: { x: 952, y: 565, w: 146, h: 212, k: 0 },
+      placa: { cx: 1031, cy: 337, w: 262, h: 76, k: 0 },
+      foco: [850, 255, 1215, 830], anda: [[780, 850], [1330, 850]], fora: [0, 0.6], esc: 0.74 },
+    { nome: 'galpao', img: 'pano_galpao.webp', tipo: 'secoes', W: 2048, H: 1024, lado: 'esq',
+      porta: { x: 881, y: 490, w: 184, h: 205, k: -0.206 },
+      placa: { cx: 980, cy: 368, w: 188, h: 74, k: -0.14 },
+      foco: [840, 290, 1120, 740], anda: [[760, 770], [1230, 680]], fora: [0.3, 0.55], esc: 0.72 }
+  ];
+  // interiores vistos pelo vão (768x1024; box = parte de dentro da moldura de madeira)
+  var INT = { garagem: { img: 'int_garagem.webp', box: [74, 144, 628, 774] }, loja: { img: 'int_loja.webp', box: [64, 136, 642, 782] } };
+  [F, P].forEach(function (L) { L[0].int = INT.garagem; L[1].int = INT.loja; L[2].int = INT.garagem; });
+  var LIMPANO = 1.1; // proporção (largura/altura) a partir da qual a panorâmica entra
+  function forma(pr, asp, o) {
+    var f = o && o.forma; if (f === 'pano') return P[pr]; if (f === 'vert') return F[pr];
+    return asp >= LIMPANO ? P[pr] : F[pr];
+  }
 
   // ---------- utilidades ----------
   function cantos(P) { // 4 cantos da porta em coordenadas da imagem
@@ -1502,24 +1527,45 @@ G.ISO = ISO;
   function poli(pts) { return pts.map(function (p) { return r1(p[0]) + ' ' + r1(p[1]); }).join(' '); }
   function centroPorta(P) { return [P.x + P.w / 2, P.y + P.k * P.w / 2 + P.h / 2]; }
   // viewBox que mostra o foco inteiro numa tela de proporção asp (largura/altura)
-  function vbFoco(pr, asp, folga) {
-    var f = asp > 1.25 ? F[pr].focoL : F[pr].foco, fw = f[2] - f[0], fh = f[3] - f[1], cx = (f[0] + f[2]) / 2, cy = (f[1] + f[3]) / 2, w, h;
+  function vbFoco(pr, asp, folga, D) {
+    D = D || forma(pr, asp);
+    if (!D.vert) return vbPano(D, asp, folga);
+    var IW = D.W, IH = D.H;
+    var f = asp > 1.25 ? D.focoL : D.foco, fw = f[2] - f[0], fh = f[3] - f[1], cx = (f[0] + f[2]) / 2, cy = (f[1] + f[3]) / 2, w, h;
     folga = folga || 1.04; fw *= folga; fh *= folga;
     if (fw / fh > asp) { w = fw; h = fw / asp; } else { h = fh; w = fh * asp; }
     if (h > IH) { h = IH; w = h * asp; }
     // tela muito deitada: não deixa a arte ficar pequenina no meio do fundo; corta embaixo e prioriza a placa
     var WMAX = 1120;
-    if (w > WMAX) { w = WMAX; h = w / asp; cy = Math.max(F[pr].placa.cy - 40 + h / 2 - 160, F[pr].placa.cy + h * 0.18); }
+    if (w > WMAX) { w = WMAX; h = w / asp; cy = Math.max(D.placa.cy - 40 + h / 2 - 160, D.placa.cy + h * 0.18); }
     var y = Math.max(0, Math.min(IH - h, cy - h / 2)), x = cx - w / 2;
     if (w <= IW) x = Math.max(0, Math.min(IW - w, x)); // cabe na arte: não mostra a borda
     else x = (IW - w) / 2 + (cx - IW / 2) * 0.4;        // tela larga: centraliza a arte, puxando um pouco para o foco
     return [x, y, w, h];
   }
-  function vbPorta(pr, asp) { // enquadra só o vão (fim do zoom)
-    var P = F[pr].porta, c = cantos(P), xs = c.map(function (p) { return p[0]; }), ys = c.map(function (p) { return p[1]; });
-    var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
-    var w = (x1 - x0) * 0.62, h = (y1 - y0) * 0.62, m = centroPorta(P);
-    if (w / h > asp) h = w / asp; else w = h * asp;
+  // panorâmica: mostra o foco e completa com a rua; nunca sai da imagem
+  function vbPano(D, asp, folga) {
+    var f = D.foco, fw = (f[2] - f[0]) * (folga || 1.12), fh = (f[3] - f[1]) * (folga || 1.12), cx = (f[0] + f[2]) / 2, cy = (f[1] + f[3]) / 2, w, h;
+    if (fw / fh > asp) { w = fw; h = fw / asp; } else { h = fh; w = fh * asp; }
+    if (w > D.W) { w = D.W; h = w / asp; }
+    if (h > D.H) { h = D.H; w = h * asp; }
+    if (h < fh) cy = Math.max(D.placa.cy + h * 0.2, D.placa.cy - D.placa.h + h / 2 - 20); // baixa demais: prioriza a placa e o alto da porta
+    return [Math.max(0, Math.min(D.W - w, cx - w / 2)), Math.max(0, Math.min(D.H - h, cy - h / 2)), w, h];
+  }
+  // faixa do cabeçalho: centrada na placa
+  function vbPlaca(D, asp) {
+    var h = D.placa.h * 3, w = h * asp;
+    if (w > D.W) { w = D.W; h = w / asp; }
+    return [Math.max(0, Math.min(D.W - w, D.placa.cx - w / 2)), Math.max(0, Math.min(D.H - h, D.placa.cy - h / 2)), w, h];
+  }
+  function vbPorta(pr, asp, D) { // enquadra só o vão (fim do zoom)
+    D = D || forma(pr, asp);
+    var P = D.porta, c = cantos(P), xs = c.map(function (p) { return p[0]; }), ys = c.map(function (p) { return p[1]; });
+    // termina por dentro do vão: só o interior na tela (o retângulo cabe no paralelogramo da porta)
+    var W0 = P.w * 0.86, H0 = (P.h - Math.abs(P.k) * P.w) * 0.94, m = centroPorta(P), w, h;
+    if (asp > W0 / H0) { w = W0; h = W0 / asp; } else { h = H0; w = H0 * asp; }
+    // tela deitada: a janela final é baixa; sobe para a parede do fundo (acima da cabeça de quem está no vão)
+    if (h < H0) m = [m[0], m[1] - H0 / 2 + h / 2 + H0 * 0.04];
     return [m[0] - w / 2, m[1] - h / 2, w, h];
   }
 
@@ -1536,8 +1582,8 @@ G.ISO = ISO;
     }
     return [um, dois];
   }
-  function placaSVG(pr, nome) {
-    var PL = F[pr].placa, t = String(nome || '').trim();
+  function placaSVG(pr, nome, D) {
+    var PL = (D || F[pr]).placa, t = String(nome || '').trim();
     if (!t) return '';
     var op = linhas(t), um = op[0], dois = op[1];
     um.fs = Math.min(PL.h * 0.86, PL.w / (LARG * Math.max(3, t.length)));
@@ -1554,8 +1600,17 @@ G.ISO = ISO;
   }
 
   // ---------- interior visto pelo vão ----------
-  function interior(pr, P, id) {
+  function interior(pr, P, id, D, base) {
     var w = P.w, h = P.h, s = '';
+    if (D && D.int) {
+      // foto do interior recortada na moldura, cobrindo o vão no plano da parede (verticais em pé)
+      var b = D.int.box, al = w / h > b[2] / b[3] ? 'xMidYMid slice' : 'xMidYMax slice';
+      s += '<svg width="' + w + '" height="' + h + '" viewBox="' + b.join(' ') + '" preserveAspectRatio="' + al + '"><image href="' + base + D.int.img + '" width="768" height="1024"/></svg>';
+      s += '<rect width="' + w + '" height="' + h + '" fill="#FFD9A0" opacity=".08"/>';
+      s += '<rect width="' + w + '" height="' + r1(h * 0.14) + '" fill="url(#' + id + '-som)"/>';
+      s += '<rect width="' + r1(w * 0.05) + '" height="' + h + '" fill="#2a1a10" opacity=".22"/><rect x="' + r1(w * 0.95) + '" width="' + r1(w * 0.05) + '" height="' + h + '" fill="#2a1a10" opacity=".14"/>';
+      return '<g transform="matrix(1 ' + P.k + ' 0 1 ' + P.x + ' ' + P.y + ')">' + s + '</g>';
+    }
     s += '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + '-in)"/>';
     // parede do fundo: prateleira com caixas e ferramentas
     var sx = w * 0.12, sw = w * 0.5, sy = h * 0.2;
@@ -1586,40 +1641,56 @@ G.ISO = ISO;
       '<linearGradient id="' + id + '-som" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3018" stop-opacity=".5"/><stop offset="1" stop-color="#2a1a10" stop-opacity="0"/></linearGradient>';
   }
 
+  // folha de porta girando na dobradiça (hx,hy): s=1 dobradiça à esquerda, -1 à direita; p 0..1
+  function giro(hx, hy, sn, k, p) {
+    var a = p * 1.35, c = Math.cos(a), e = k * (c - 1) + sn * Math.sin(a) * 0.32;
+    return 'translate(' + r1(hx) + ' ' + r1(hy) + ') matrix(' + c.toFixed(3) + ' ' + e.toFixed(3) + ' 0 1 0 0) translate(' + r1(-hx) + ' ' + r1(-hy) + ')';
+  }
   // ---------- fachada ----------
   // o: {nome, porta 0..1, t, gente:[{p:'cliente_mulher'|obj, u:0..1, lado:-1|1, e, pose, vira}], dentro: obj chibi,
   //     convite: true (bolinha "Toque para abrir"), asp ou w/h (proporção da tela), base: pasta das imagens, id}
   function fachada(pr, o) {
     o = o || {}; pr = Math.max(0, Math.min(2, pr | 0));
-    var D = F[pr], P = D.porta, p = Math.max(0, Math.min(1, +o.porta || 0)), t = o.t || 0;
+    var asp = o.asp || (o.w && o.h ? o.w / o.h : 1.48), D = forma(pr, asp, o), IW = D.W, IH = D.H;
+    var P = D.porta, p = Math.max(0, Math.min(1, +o.porta || 0)), t = o.t || 0;
     var id = o.id || ('ab' + (++cid)), base = o.base != null ? o.base : ABERT.base;
-    var asp = o.asp || (o.w && o.h ? o.w / o.h : 1.48), vb = o.vb || vbFoco(pr, asp);
+    var vb = o.vb || vbFoco(pr, asp, 0, D);
     var href = base + D.img, c = cantos(P), m = centroPorta(P);
-    var s = '<svg class="ab-fach" data-pr="' + pr + '" data-id="' + id + '" viewBox="' + vb.map(r1).join(' ') + '" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Fachada da empresa ' + escH(o.nome || '') + '" font-family="' + FONTE + '">';
+    var s = '<svg class="ab-fach" data-pr="' + pr + '" data-forma="' + (D.vert ? 'vert' : 'pano') + '" data-id="' + id + '" viewBox="' + vb.map(r1).join(' ') + '" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Fachada da empresa ' + escH(o.nome || '') + '" font-family="' + FONTE + '">';
     s += '<defs>' + defsPorta(id) +
       '<linearGradient id="' + id + '-fx" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".07" stop-color="#fff"/><stop offset=".93" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
       '<mask id="' + id + '-mk" maskUnits="userSpaceOnUse" x="0" y="0" width="' + IW + '" height="' + IH + '"><rect width="' + IW + '" height="' + IH + '" fill="url(#' + id + '-fx)"/></mask>' +
       '<clipPath id="' + id + '-v"><polygon points="' + poli(c) + '"/></clipPath>' +
       '<clipPath id="' + id + '-a"><polygon points="' + poli([c[0], [c[0][0] + P.w / 2, c[0][1] + P.k * P.w / 2], [c[3][0] + P.w / 2, c[3][1] + P.k * P.w / 2], c[3]]) + '"/></clipPath>' +
       '<clipPath id="' + id + '-b"><polygon points="' + poli([[c[0][0] + P.w / 2, c[0][1] + P.k * P.w / 2], c[1], c[2], [c[3][0] + P.w / 2, c[3][1] + P.k * P.w / 2]]) + '"/></clipPath>' +
+      '<filter id="' + id + '-bl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="' + r1(P.w * 0.05) + '"/></filter>' +
       '<radialGradient id="' + id + '-lz"><stop offset="0" stop-color="#FFD58A" stop-opacity=".7"/><stop offset=".6" stop-color="#FFD58A" stop-opacity=".25"/><stop offset="1" stop-color="#FFD58A" stop-opacity="0"/></radialGradient>' +
       '</defs>';
     // fundo além da imagem (telas muito largas): creme com manchas como as da arte
     s += '<rect x="' + r1(vb[0] - 10) + '" y="' + r1(vb[1] - 10) + '" width="' + r1(vb[2] + 20) + '" height="' + r1(vb[3] + 20) + '" fill="#FCEBD6"/>';
-    if (vb[0] < 0 || vb[0] + vb[2] > IW) {
+    if (D.vert && (vb[0] < 0 || vb[0] + vb[2] > IW)) {
       s += '<path d="M-60 120q-160 40-200 180t-240 120v-420h440z" fill="#CBE8D9"/><ellipse cx="-260" cy="1160" rx="300" ry="170" fill="#CBE8D9"/><ellipse cx="-120" cy="760" rx="160" ry="110" fill="#FFDDB6"/>';
       s += '<ellipse cx="1300" cy="300" rx="320" ry="190" fill="#CBE8D9"/><ellipse cx="1220" cy="1180" rx="260" ry="160" fill="#FFDDB6"/><ellipse cx="1400" cy="820" rx="150" ry="100" fill="#CBE8D9"/>';
     }
-    s += '<image href="' + href + '" width="' + IW + '" height="' + IH + '" mask="url(#' + id + '-mk)"/>';
+    s += '<image href="' + href + '" width="' + IW + '" height="' + IH + '"' + (D.vert ? ' mask="url(#' + id + '-mk)"' : '') + '/>';
     // porta: o vão com o interior e a porta (recortada da própria arte) andando
     var op = p > 0 ? 1 : 0, vet;
-    s += '<g clip-path="url(#' + id + '-v)"><g data-o="1" opacity="' + op + '">' + interior(pr, P, id);
+    s += '<g clip-path="url(#' + id + '-v)"><g data-o="1" opacity="' + op + '">' + (D.tipo === 'batente' && !D.int ?
+      '<image href="' + href + '" width="' + IW + '" height="' + IH + '" filter="url(#' + id + '-bl)"/><polygon points="' + poli(c) + '" fill="#FFE2A8" opacity=".35"/>' +
+      '<polygon points="' + poli([c[0], c[1], [c[1][0], c[1][1] + P.h * 0.14], [c[0][0], c[0][1] + P.h * 0.14]]) + '" fill="#5a3018" opacity=".25"/>' : interior(pr, P, id, D, base));
     if (o.dentro && G.CHIBI) {
-      var bx = m[0] - P.w * 0.08, by = m[1] + P.h / 2 - P.k * P.w * 0.08 - 6, ec = P.h * 0.66 / 178;
+      var dx = P.w * (P.w / P.h > 0.7 ? 0.3 : 0.1), bx = m[0] - dx, by = m[1] + P.h / 2 - P.k * dx - 6, ec = Math.min(P.h * 0.56, P.w * 1.1) / 178; // de lado no vão: o interior aparece no fim do zoom
       s += G.CHIBI.desenha(Object.assign({ e: 'feliz', pose: 'tchau', vira: 1, t: t }, o.dentro, { x: r1(bx), y: r1(by), esc: r1(ec * 100) / 100 }));
     }
     s += '</g>';
-    if (D.tipo === 'vidro') {
+    if (D.tipo === 'batente') s += '</g>'; // as folhas giram para fora: ficam fora do recorte do vão
+    if (D.tipo === 'batente') {
+      // duas folhas de vidro com dobradiça nas laterais, abrindo para a rua
+      s += '<g data-sw="' + r1(c[0][0]) + ' ' + r1(c[0][1]) + ' 1 ' + P.k + '" transform="' + giro(c[0][0], c[0][1], 1, P.k, p) + '"><image href="' + href + '" width="' + IW + '" height="' + IH + '" clip-path="url(#' + id + '-a)"/>' +
+        '<g data-o="1" opacity="' + op + '"><polygon points="' + poli([c[0], [c[0][0] + P.w / 2, c[0][1] + P.k * P.w / 2], [c[3][0] + P.w / 2, c[3][1] + P.k * P.w / 2], c[3]]) + '" fill="#3B2A20" opacity=".12"/></g></g>';
+      s += '<g data-sw="' + r1(c[1][0]) + ' ' + r1(c[1][1]) + ' -1 ' + P.k + '" transform="' + giro(c[1][0], c[1][1], -1, P.k, p) + '"><image href="' + href + '" width="' + IW + '" height="' + IH + '" clip-path="url(#' + id + '-b)"/>' +
+        '<g data-o="1" opacity="' + op + '"><polygon points="' + poli([[c[0][0] + P.w / 2, c[0][1] + P.k * P.w / 2], c[1], c[2], [c[3][0] + P.w / 2, c[3][1] + P.k * P.w / 2]]) + '" fill="#3B2A20" opacity=".12"/></g></g>';
+    } else if (D.tipo === 'vidro') {
       var d = P.w / 2 * 0.96;
       s += '<g data-v="' + r1(-d) + ' ' + r1(-d * P.k) + '" transform="translate(' + r1(-d * p) + ' ' + r1(-d * P.k * p) + ')"><image href="' + href + '" width="' + IW + '" height="' + IH + '" clip-path="url(#' + id + '-a)"/></g>';
       s += '<g data-v="' + r1(d) + ' ' + r1(d * P.k) + '" transform="translate(' + r1(d * p) + ' ' + r1(d * P.k * p) + ')"><image href="' + href + '" width="' + IW + '" height="' + IH + '" clip-path="url(#' + id + '-b)"/></g>';
@@ -1628,18 +1699,19 @@ G.ISO = ISO;
       s += '<g data-v="0 ' + vet + '" transform="translate(0 ' + r1(vet * p) + ')"><image href="' + href + '" width="' + IW + '" height="' + IH + '" clip-path="url(#' + id + '-v)"/>' +
         '<g data-o="1" opacity="' + op + '"><polygon points="' + poli([[c[3][0], c[3][1] - 7], [c[2][0], c[2][1] - 7], c[2], c[3]]) + '" fill="' + OL + '" opacity=".55"/></g></g>';
     }
-    s += '</g>';
+    if (D.tipo !== 'batente') s += '</g>';
     // luz de dentro derramando na calçada: elipse no plano do chão (u ao longo da parede, v para fora)
-    s += '<g data-o="1" opacity="' + op + '" style="mix-blend-mode:screen"><g transform="matrix(1 ' + P.k + ' 1 0.57 ' + r1(c[3][0]) + ' ' + r1(c[3][1]) + ')">' +
+    s += '<g data-o="1" opacity="' + op + '" style="mix-blend-mode:screen"><g transform="matrix(1 ' + P.k + ' ' + D.fora[0] + ' ' + D.fora[1] + ' ' + r1(c[3][0]) + ' ' + r1(c[3][1]) + ')">' +
       '<clipPath id="' + id + '-ch"><rect x="-600" y="0" width="1600" height="900"/></clipPath>' +
       '<ellipse cx="' + r1(P.w / 2) + '" cy="0" rx="' + r1(P.w * 0.75) + '" ry="' + r1(Math.min(220, P.w * 0.8)) + '" fill="url(#' + id + '-lz)" clip-path="url(#' + id + '-ch)"/></g></g>';
-    s += '<g class="ab-placa">' + placaSVG(pr, o.nome) + '</g>';
+    s += '<g class="ab-placa">' + placaSVG(pr, o.nome, D) + '</g>';
     // gente na calçada (de trás para frente)
     if (o.gente && o.gente.length && G.CHIBI) {
             o.gente.map(function (g, i) {
         // u: 0 = bem à esquerda da porta, 0.5 = meio da porta, 1 = bem à direita; lado: afasta da parede (0..1)
-        var u = g.u != null ? g.u : (i + 0.5) / o.gente.length, d = (u * 1.8 - 0.4) * P.w, fora = 60 + (g.lado || 0) * 90;
-        var x = c[3][0] + d + fora, y = c[3][1] + P.k * d + fora * 0.57;
+        var u = g.u != null ? g.u : (i + 0.5) / o.gente.length, x, y;
+        if (D.vert) { var d = (u * 1.8 - 0.4) * P.w, fora = 60 + (g.lado || 0) * 90; x = c[3][0] + d + fora; y = c[3][1] + P.k * d + fora * 0.57; }
+        else { var A = D.anda, fo = (g.lado || 0) * 110; x = A[0][0] + (A[1][0] - A[0][0]) * u + D.fora[0] * fo; y = A[0][1] + (A[1][1] - A[0][1]) * u + D.fora[1] * fo; }
         return { g: g, x: x, y: y };
       }).sort(function (a, b) { return a.y - b.y; }).forEach(function (q) {
         var g = q.g, ob = typeof g.p === 'string' ? G.CHIBI.preset(g.p) : (g.p || G.CHIBI.aleatorio(g.seed || 3));
@@ -1665,7 +1737,8 @@ G.ISO = ISO;
   function placa(el, nome) {
     var sv = el && (el.matches && el.matches('svg.ab-fach') ? el : el.querySelector('svg.ab-fach'));
     if (!sv) return false;
-    var g = sv.querySelector('.ab-placa'); if (g) g.innerHTML = placaSVG(+sv.getAttribute('data-pr'), nome);
+    var pr = +sv.getAttribute('data-pr'), g = sv.querySelector('.ab-placa');
+    if (g) g.innerHTML = placaSVG(pr, nome, sv.getAttribute('data-forma') === 'pano' ? P[pr] : F[pr]);
     return true;
   }
 
@@ -1679,23 +1752,24 @@ G.ISO = ISO;
     if (!el) { acaba(); return function () { }; }
     if (calmo()) { el.innerHTML = ''; acaba(); return function () { }; }
     var W = el.clientWidth || 393, H = el.clientHeight || 265, asp = W / H;
-    var v0 = vbFoco(pr, asp), v1 = vbPorta(pr, asp);
+    var D = forma(pr, asp, o), v0 = vbFoco(pr, asp, 0, D), v1 = vbPorta(pr, asp, D);
     el.style.opacity = ''; el.style.transition = '';
-    el.innerHTML = fachada(pr, Object.assign({}, o, { nome: nome, porta: 0, asp: asp, vb: v0 })) + '<div class="ab-clarao"></div>';
-    var sv = el.querySelector('svg'), mov = [].slice.call(sv.querySelectorAll('[data-v]')), luz = [].slice.call(sv.querySelectorAll('[data-o]')), cl = el.querySelector('.ab-clarao');
+    el.innerHTML = fachada(pr, Object.assign({}, o, { nome: nome, porta: 0, asp: asp, vb: v0, forma: D.vert ? 'vert' : 'pano' })) + '<div class="ab-clarao"></div>';
+    var sv = el.querySelector('svg'), sw = [].slice.call(sv.querySelectorAll('[data-sw]')).map(function (g) { return [g].concat(g.getAttribute('data-sw').split(' ').map(Number)); }), mov = [].slice.call(sv.querySelectorAll('[data-v]')), luz = [].slice.call(sv.querySelectorAll('[data-o]')), cl = el.querySelector('.ab-clarao');
     var vs = mov.map(function (g) { return g.getAttribute('data-v').split(' ').map(Number); });
-    var T = o.dur || 2200, t0 = null, raf = 0, P = F[pr].porta;
+    var T = o.dur || 2200, t0 = null, raf = 0, lat = D.tipo === 'vidro';
     function quadro(now) {
       if (t0 == null) t0 = now;
       var ms = now - t0, x = ms / T;
-      // 0-9%: tranco (destrava); 9-58%: porta abre; 50-93%: zoom; 80-100%: clarão quente
+      // 0-9%: tranco (destrava); 9-58%: porta abre; 46-80%: câmera entra; 80-86%: interior parado; 86-100%: clarão quente
       var tr = x < .09 ? Math.sin(x / .09 * Math.PI * 3) * 3 * (1 - x / .09) : 0;
       var p = eio(Math.max(0, Math.min(1, (x - .09) / .49)));
-      mov.forEach(function (g, i) { g.setAttribute('transform', 'translate(' + r1(vs[i][0] * p + (F[pr].tipo === 'vidro' ? tr : 0)) + ' ' + r1(vs[i][1] * p + (F[pr].tipo === 'vidro' ? 0 : tr)) + ')'); });
+      mov.forEach(function (g, i) { g.setAttribute('transform', 'translate(' + r1(vs[i][0] * p + (lat ? tr : 0)) + ' ' + r1(vs[i][1] * p + (lat ? 0 : tr)) + ')'); });
+      sw.forEach(function (q) { q[0].setAttribute('transform', giro(q[1], q[2], q[3], q[4], p + (x < .09 ? tr * 0.004 : 0))); });
       luz.forEach(function (g) { g.setAttribute('opacity', Math.min(1, p * 4).toFixed(2)); });
-      var z = ein(Math.max(0, Math.min(1, (x - .5) / .43)));
+      var z = eio(Math.max(0, Math.min(1, (x - .46) / .34)));
       sv.setAttribute('viewBox', [0, 1, 2, 3].map(function (k) { return r1(v0[k] + (v1[k] - v0[k]) * z); }).join(' '));
-      cl.style.opacity = Math.max(0, Math.min(1, (x - .8) / .2)).toFixed(2);
+      cl.style.opacity = Math.max(0, Math.min(1, (x - .86) / .14)).toFixed(2);
       if (ms < T) raf = requestAnimationFrame(quadro);
       else { acaba(); el.style.transition = 'opacity .35s ease'; el.style.opacity = '0'; setTimeout(function () { if (el.style.opacity === '0') { el.innerHTML = ''; el.style.opacity = ''; el.style.transition = ''; } }, 380); }
     }
@@ -1703,6 +1777,12 @@ G.ISO = ISO;
     return function cancela() { cancelAnimationFrame(raf); acaba(); };
   }
 
+  // ---------- faixa do cabeçalho (#hf): panorâmica centrada na placa, proporções 3:1 a 6:1 ----------
+  function faixa(pr, o) {
+    o = o || {}; pr = Math.max(0, Math.min(2, pr | 0));
+    var asp = o.asp || (o.w && o.h ? o.w / o.h : 4.5);
+    return fachada(pr, { nome: o.nome, asp: asp, forma: 'pano', vb: vbPlaca(P[pr], asp), base: o.base, id: o.id }).replace('class="ab-fach"', 'class="ab-fach ab-faixa"');
+  }
   // ---------- ramos: cenazinha com os aparelhos no estilo do jogo ----------
   var RAMOS = {
     med: { eq: ['autoclave', 'ultrassom'], cor: '#BFE6DF', n: 'Equipamentos médicos' },
@@ -1753,8 +1833,8 @@ G.ISO = ISO;
 
   var ABERT = {
     versao: '1.0', base: '', F: F, RAMOS: RAMOS, CSS: CSS,
-    fachada: fachada, placa: placa, animaAbre: animaAbre, ramo: ramo, masc: masc,
-    vb: vbFoco, nomePlaca: placaSVG,
+    fachada: fachada, placa: placa, animaAbre: animaAbre, ramo: ramo, masc: masc, faixa: faixa,
+    vb: vbFoco, nomePlaca: placaSVG, P: P, forma: forma, LIMPANO: LIMPANO,
     estilo: function () { if (typeof document === 'undefined' || document.getElementById('ab-css')) return; var st = document.createElement('style'); st.id = 'ab-css'; st.textContent = CSS; document.head.appendChild(st); }
   };
   G.ABERT = ABERT;
@@ -2821,7 +2901,7 @@ const porta=m=>{const n=S.pr,[x,y,w,h]=[[95,89,211,123],[78,105,244,104],[77,92,
  return p+(m==='fecha'?`<rect class="noite" x="-420" width="1260" height="240" fill="#0a1020" opacity=".5"/>`+placa_:m==='abre'?`<rect class="luz" x="${x}" y="${y}" width="${w}" height="${h}" fill="#0a1020" opacity="0"/>`:'')};
 const j_=()=>ui.tab==='oficina'&&job(ui.job),abre=()=>{ui.abre=1;let el=$('#abert');if(!el){$('#cena').insertAdjacentHTML('beforeend','<div id="abert" style="position:absolute;inset:0;z-index:5"></div>');el=$('#abert')}ABERT.animaAbre(el,S.pr,S.nome,()=>{ui.abre=0;tela()});som('porta')},
 MASCF={nome:['acenando','Oi! Como vai se chamar a sua assistência?'],ramo:['pensando','Conserta o quê? Escolha o seu ramo.'],intro:['joinha','Tudo pronto. Bora abrir?']},mascA=k=>{let el=$('#mascA');if(!el){$('#cena').insertAdjacentHTML('beforeend','<div id="mascA" style="position:absolute;inset:0;pointer-events:none;z-index:4"></div>');el=$('#mascA')}muda('#mascA',k?ABERT.masc(MASCF[k][0],{pr:S.pr,fala:MASCF[k][1]}):'')};
-const fundo=(v,fch,soHf)=>{const f=v&&FACH[S.pr],im=t=>`<image href="${f[0]}" width="427" height="240" preserveAspectRatio="none" transform="${t}"/>`;muda('#hf',f?`<svg viewBox="-80 ${f[2]-38} 560 77" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${im('translate(-13.500 0)')+im('translate(-13.500 0) scale(-1 1)')+im('translate(840.500 0) scale(-1 1)')}${S.pr===1?rc(79,36.5,242,38,'#10323d',6):''}${placa(...f.slice(1),S.pr)}</svg>`:'');if(!soHf)muda('#fundo',f?`<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g class="zm" style="--z:${ZM[S.pr]}">${im('translate(-13.500 0)')+im('translate(-13.500 0) scale(-1 1)')+im('translate(840.500 0) scale(-1 1)')}${S.pr===1?rc(79,36.5,242,38,'#10323d',6):''}${placa(...f.slice(1),S.pr)}${fch?porta('parada'):''}</g></svg>`:'')};
+const fundo=(v,fch,soHf)=>{const f=v&&FACH[S.pr],im=t=>`<image href="${f[0]}" width="427" height="240" preserveAspectRatio="none" transform="${t}"/>`,hd=$('header');muda('#hf',f&&hd.clientWidth>0?ABERT.faixa(S.pr,{nome:S.nome||'',w:hd.clientWidth,h:hd.clientHeight}):f?`<svg viewBox="-80 ${f[2]-38} 560 77" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${im('translate(-13.500 0)')+im('translate(-13.500 0) scale(-1 1)')+im('translate(840.500 0) scale(-1 1)')}${S.pr===1?rc(79,36.5,242,38,'#10323d',6):''}${placa(...f.slice(1),S.pr)}</svg>`:'');if(!soHf)muda('#fundo',f?`<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g class="zm" style="--z:${ZM[S.pr]}">${im('translate(-13.500 0)')+im('translate(-13.500 0) scale(-1 1)')+im('translate(840.500 0) scale(-1 1)')}${S.pr===1?rc(79,36.5,242,38,'#10323d',6):''}${placa(...f.slice(1),S.pr)}${fch?porta('parada'):''}</g></svg>`:'')};
 // quem trabalha na oficina: dois braços dobrados, ferramenta girando no pulso
 const APAR={'Jéssica':{s:0,h:1,a:0,p:4,c:0,r:6},Breno:{s:1,h:3,a:3,p:1,c:2,r:5},Nina:{s:0,h:0,a:1,p:0,c:1,r:4},Rui:{s:1,h:5,a:0,p:5,c:0,r:3},Suely:{s:0,h:2,a:3,p:3,c:4,r:1}},REC={s:0,h:4,a:4,p:3,c:1,r:6},eu=()=>PERS[S.eu]||PERS[0];
 const sigla=()=>(S.nome||'C G').split(' ').filter(x=>x.length>2).map(x=>x[0]).slice(0,2).join('').toUpperCase()||'CG';
