@@ -189,7 +189,7 @@ const SOM={u:' Precisou do afogador: é carburada.',x:' A bomba zumbiu antes da 
 const NAOTEM={capm:'Inverter não tem capacitor de partida.',relem:'Inverter não tem relé de partida.',termm:'Inverter não tem termostato: quem manda é a placa.',plam:'Esta não tem placa: é tudo no termostato.',invm:'Este não tem módulo inverter.',senm:'Este não tem sensor: é tudo no termostato.',cab:'Não tem fio aí dentro, só mangueira.',prea:'Não tem ar nenhum nessa linha.',vibm:'Dentro tem pastilhas de cerâmica: vibra por eletricidade.'};
 // defeitos que mexem no ajuste: depois da peça, calibrar antes de entregar
 const CAL={auto:['pre','des'],ultra:['inv','pot','par'],bist:['tra','pot'],incu:['ter','sen']};
-const temCal=e=>!!CAL[e],pedeCal=j=>temCal(j.eq)&&!j.ex.calib&&(j.cal0||j.esc===j.def&&j.pe!=='gam'&&(CAL[j.eq].includes(j.def)||CAL[j.eq].includes(j.dois)));
+const temCal=e=>!!CAL[e],pedeCal=j=>temCal(j.eq)&&!j.ex.calib&&(j.cal0||j.esc===j.def&&(CAL[j.eq].includes(j.def)||CAL[j.eq].includes(j.dois)));
 // aparências: [cor, painel digital, escala]; o modelo por trás é sorteado por partida
 const LKS={ultra:[['#cf2f1b',0],['#3d9bd1',1],['#3f8f4f',1],['#e79a1d',0]],bist:[['#6d4fa3',1],['#0d6675',0],['#cf2f1b',0],['#3d9bd1',1]],incu:[['#3d9bd1',0],['#d4537e',1],['#3f8f4f',0],['#e79a1d',1]],foto:[['#0d6675',0],['#6d4fa3',1],['#cf2f1b',0],['#3d9bd1',1]],cafe:[['#cf2f1b',0],['#0d6675',0],['#4a463d',1],['#d4537e',1]],fryer:[['#34312b',0],['#8f1f12',0],['#34312b',1],['#0d4f63',1]],split:[['#3d9bd1',0],['#8c9aa0',1],['#3d9bd1',1],['#d4537e',0]],jan:[['#8c9aa0',0],['#c9b48a',0],['#8c9aa0',1],['#c9b48a',1]],freezer:[['#3d9bd1',0],['#cf2f1b',0],['#3d9bd1',1],['#cf2f1b',1]],gela:[['#8c9aa0',0],['#cf2f1b',1],['#3d9bd1',0],['#8c9aa0',1]],moto:[['#cf2f1b',0],['#1d1b17',0],['#3d9bd1',1],['#e79a1d',1]],bike:[['#3f8f4f',0],['#e79a1d',0],['#3d9bd1',0],['#d4537e',0]]};
 const ONE={jan:'j',freezer:'z',bike:'o'},VIS={foto:['b','f'],cafe:['v','k'],fryer:['g','i']}; // o modelo se vê por fora
@@ -294,7 +294,7 @@ function passar(h){for(let k=0;k<Math.round(h*4);k++){const d0=dia();S.h+=.25;
  for(const e of S.emp){const g=fatura(e)/40;S.cash+=g;S.ganho+=g;respd(POL[e.pol].rs/40);if(R()<.0032*POL[e.pol].ev&&S.evs.length<3)ev('emp',{u:e.u,k:Math.floor(R()*CE.length)})}
  for(const t of S.tecs){if(t.j){if(S.h>=t.fim)tecFim(t)}else if(S.auto){const j=S.jobs.find(j=>(j.st==='novo'&&j.esp<=j.e0-.5||j.st==='diag'&&j.adm&&!j.toc&&j.pz<j.pz0-.5)&&!EQ[j.eq].crit);if(j)deleg(t,j)}}
  atende();for(const c of S.clis)if(c.fora&&S.h>=c.fora){c.fora=0;c.t=2;c.prox=0}
- for(const j of [...S.jobs]){if(j.st==='novo'){j.esp-=.25;const c=cliente(j.cid);if(c?.t===1&&j.esp===2.25&&R()<.5){c.t=2;exige(c);j.esp=2;j.virou=1}if(j.esp<=0)j.gar?recusaGar(j,1):naoAtendeu(j,1)}else if(j.st!=='tec')j.pz-=.25;
+ for(const j of [...S.jobs]){if(j.tut&&j.st==='novo'){}else if(j.st==='novo'){j.esp-=.25;const c=cliente(j.cid);if(c?.t===1&&j.esp===2.25&&R()<.5){c.t=2;exige(c);j.esp=2;j.virou=1}if(j.esp<=0)j.gar?recusaGar(j,1):naoAtendeu(j,1)}else if(j.st!=='tec')j.pz-=.25;
    if(j.st==='peca'&&S.h>=j.cheg){j.st='inst';diz(`Chegou a peça: ${EQ[j.eq].n}`)}
    if(j.pz<=-14&&ATV.includes(j.st)&&!j.ctr){sai(j);respd(-5);const c=cliente(j.cid),m=c?muda1(c,1):'';autd(c?.r||S.base,-4);if(c)retorna(c,false);S.evs.push({id:'msg',c:{t:'Cliente levou embora',d:`${j.cli} cansou de esperar e buscou o equipamento sem conserto. ${m}`}})}}
  if(S.recG)S.recG=Math.max(0,S.recG-.25/30);
@@ -333,10 +333,12 @@ const exig=j=>cliente(j.cid)?.ex||[];
 function chance(j,pe,o){const c=cliente(j.cid);if(c?.t===0&&o==='p')return 1;const v=visto(j,pe,o),n=exig(j).length||1;return clamp(TIPO[c?c.t:1].a[o]+exig(j).reduce((a,k)=>a+(v[k]>0?.14:v[k]<0?-.3:0)/n,0)+(S.resp-25)*.002+(j.ur===2?.04:0),.05,.95)}
 // entrega: lista o que falta para cumprir cada exigência
 function falta(j){const f={custo:[],prazo:[],qual:[]};if(j.orc==='c')f.custo.push('orçamento acima da média');else if(j.orc==='p'&&!j.ex.frete)f.custo.push('frete grátis');
- if(j.pz<0)f.prazo.push('atrasado');if(!j.fun)f.qual.push('testar funcionamento');if(j.dan)f.qual.push('corrigir estrago');if(!j.ex.limpo)f.qual.push('limpeza');if(EQ[j.eq].crit&&!j.ex.ese)f.qual.push('ESE');if(pedeCal(j))f.qual.push('calibrar');return f}
-const voltaF=(j,pe)=>{const nv=nivel(j.eq),b=pe==='gam'?clamp(D(j.eq,j.esc||j.def)[6],.4,.8):pe==='orig'?.05:pe==='par'?.2:(PECA[pe]?.f??.1);return Math.max(pe==='gam'?.38:pe==='orig'?.01:.03,b-.08*nv)+j.dan*.1-(j.ex.limpo?.02:0)};
+ if(j.pz<0)f.prazo.push('atrasado');if(!j.fun)f.qual.push('testar funcionamento');if(j.dan)f.qual.push('corrigir estrago');if(!j.ex.limpo)f.qual.push('limpeza');if(EQ[j.eq].crit&&!j.ex.ese)f.qual.push('ESE');return f}
+// chance de o conserto segurar, por experiência no aparelho (0 a 5). Sem calibrar quem pede calibração, o risco dobra
+const SUC={orig:[.85,.88,.91,.94,.97,.99],par:[.6,.64,.68,.72,.76,.8],gam:[.4,.46,.52,.58,.64,.7]};
+const voltaF=(j,pe)=>{const s=SUC[pe],b=s?1-s[nivel(j.eq)]:Math.max(.03,.1-.08*nivel(j.eq));return clamp((b+j.dan*.1-(j.ex.limpo?.02:0))*(pedeCal(j)?2:1),.005,.95)};
 const paci=c=>PACI[(c).t]+(S.eu===5?1:0);
-const riscoF=(j,pe)=>pe==='gam'?D(j.eq,j.esc)[6]:PECA[pe].f;
+const riscoF=(j,pe)=>1-SUC[pe][nivel(j.eq)];
 const custoP=(j,pe)=>noEst(j,pe)?0:Math.max(5,(D(j.eq,j.esc)[2]+(j.dois?D(j.eq,j.dois)[2]:0))*PECA[pe].c);
 const horasP=(j,pe)=>{const d=D(j.eq,j.esc);return arr((d[3]+(j.dois?D(j.eq,j.dois)[3]*.6:0))*vel(j.eq)*(pe==='gam'?.5:d[7]&&!tem('solda')?2:1))};
 const infoT=(j,t)=>{const a=t[2]&&!tem(t[2])?ALT[t[2]]:null;return{h:arr(t[3]*vel(j.eq)*(a?a.x:1)),a}};
@@ -367,8 +369,8 @@ const A={
   const tn=TOOLS[cc].n,ens=g===0?'':(g===1?` Esse parafuso é ${tn.replace('Chave ','')}: a ${TOOLS[ch].n.toLowerCase()} até serve, mas vai devagar e gasta a chave.`:` A ${TOOLS[ch].n.toLowerCase()} não encaixa: o parafuso é ${tn.replace('Chave ','')}.`)+(tem(cc)?` Pegue a ${tn.toLowerCase()}.`:` Compre a ${tn.toLowerCase()} na Loja, ${$$(TOOLS[cc].p)}.`);return A.gesto(i,k,q==='ok'&&g<2)+u+ens},
  calma(i,q){const j=job(i),k=q||prox(j),e=DES[j.eq];if(e.paraf[k]){const g=CHAVE[EQ[j.eq].chave].findIndex((c,n)=>n<2&&tem(c));if(g<0)return 'Falta uma chave que sirva.';if(!q&&e.x&&j.ord?.length===1&&!dz(j)[e.x[j.ord[0]]])return A.calma(i,e.x[j.ord[0]]);passar(.5);const u=usa(CHAVE[EQ[j.eq].chave][g],.5);return A.gesto(i,k,true)+u}passar(e.x?.25:.5);if(k==='bat')dz(j).con=1;return A.gesto(i,k,true)},
  // mexer com energia ou pressão: avisa uma vez, depois custa tempo
- choque(i){const j=job(i),p=Math.max(.05,.45-.08*nivel(j.eq));if(R()>=p)return '';passar(.5);j.er.choque=(j.er.choque||0)+1;return 'Zzzt! Levou um choque mexendo ligado na tomada. Meia hora para se recompor.'},
- perigo(i,q){const j=job(i);dz(j);const n=j.er['!'+q]=(j.er['!'+q]||0)+1;if(n<2)return q==='plug'?'Ainda está na tomada! Puxe o plugue antes.':q==='cap'?'Os capacitores ainda estão carregados! Descarregue antes.':'Olhe o ponteiro: tem pressão aí dentro!';passar(.5);return q!=='reg'?'Levou um choque! Meia hora para se recompor.':'Jato de vapor! Que susto. Meia hora perdida.'},
+ choque(i){const j=job(i),p=Math.max(.05,.45-.08*nivel(j.eq));if(R()>=p)return '';if(j.tut){j.susto=1;return 'Zzzt! Foi só um susto. Tire da tomada antes.'}passar(.5);j.er.choque=(j.er.choque||0)+1;return 'Zzzt! Levou um choque mexendo ligado na tomada. Meia hora para se recompor.'},
+ perigo(i,q){const j=job(i);dz(j);const n=j.er['!'+q]=(j.er['!'+q]||0)+1;if(n<2)return q==='plug'?'Ainda está na tomada! Puxe o plugue antes.':q==='cap'?'Os capacitores ainda estão carregados! Descarregue antes.':'Olhe o ponteiro: tem pressão aí dentro!';if(j.tut){j.susto=1;return 'Que susto! Desta vez não custou nada.'}passar(.5);return q!=='reg'?'Levou um choque! Meia hora para se recompor.':'Jato de vapor! Que susto. Meia hora perdida.'},
  // antes de fechar preço: procura o que pode ter causado o defeito
  maisFundo(i){const j=job(i);passar(arr(vel(j.eq)));xp(j.eq,.15);j.inv=1;if(j.esc!==j.def){const e=j.esc;j.hip=j.hip.filter(d=>d!==e);j.esc=null;j.inv=0;return `${D(j.eq,e)[1]}? Olhando melhor, não é isso.`}
   if(j.raiz){j.dois=j.raiz;j.raiz=0;autd(cliente(j.cid)?.r||S.base,1);return `Achou a causa: ${D(j.eq,j.dois)[1].toLowerCase()}. Vai tudo em um orçamento só.`}return 'Olhou tudo em volta: não tem mais nada.'},
@@ -394,17 +396,17 @@ const A={
   if(j.gar){j.preco=0;j.orc='p';return 'Garantia: sem cobrar. '+A.reparar(i,pe)}
   if(j.ctr){j.preco=j.cv;j.orc='p';return 'Valor do contrato. '+A.reparar(i,pe)}
   if(admOn()&&c?.t!==0){const t=ADMT[S.admN||1],x=R();o=x<t[0]?'b':x<t[0]+t[1]?'p':'c';j.preco=r10(refv(j,pe)*ORC[o].m);j.orc=o;return `A recepção fechou ${{b:'abaixo da média',p:'no preço médio',c:'acima da média'}[o]}. `+A.reparar(i,pe)}
-  if(R()<chance(j,pe,o)){j.preco=r10(refv(j,pe)*ORC[o].m);j.orc=o;return 'Fechado! '+A.reparar(i,pe)}
+  if(j.tut||R()<chance(j,pe,o)){j.preco=r10(refv(j,pe)*ORC[o].m);j.orc=o;return 'Fechado! '+A.reparar(i,pe)}
   j.rec=(j.rec||0)+1;if(j.rec>1){respd(-1);return 'Recusou de novo e foi embora. '+naoAtendeu(j)}return 'Assim não dá. Faz outra proposta?'},
  reparar(i,pe){const j=job(i),doEst=noEst(j,pe),c=custoP(j,pe),t=tempoP(j,pe);S.cash-=c;j.gasto=(j.gasto||0)+c;j.pe=pe;
   if(doEst){S.est[pe]-=j.dois?2:1;if(!S.est[pe])diz('Acabaram as '+EST[pe].n.toLowerCase()+' do estoque.')}
   if(t){j.st='peca';j.cheg=S.h+t;j.tt=t;return 'A peça está a caminho.'}j.st='inst';return !peca_(pe)?'Mãos à obra.':'Pegou a peça do estoque.'},
  instalar(i){const j=job(i),d=D(j.eq,j.esc),pe=j.pe;let m='';passar(horasP(j,pe));if(d[7]&&pe!=='gam')m=tem('solda')?usa('solda',1):R()<.15?dano(j,'O ferro barato soltou uma trilha.'):'';
   if(!serve(j,j.esc)){const e=j.esc;j.st='diag';j.esc=null;const x=revela(j).trim();return `A peça não serve! ${x} ${D(j.eq,e)[1]} é do outro modelo.`}
-  j.ok=j.esc===j.def&&!(pe==='gam'&&R()<.18);j.st='final';j.fun=false;return 'Serviço executado.'+m},
+  j.ok=j.esc===j.def;j.st='final';j.fun=false;return 'Serviço executado.'+m},
  esperar(i){const j=job(i);passar(Math.max(.25,j.cheg-S.h));return job(i)?.st==='inst'?'A peça chegou.':''},
  trocarGam(i){const j=job(i);j.st='diag';return A.reparar(i,'gam')},
- func(i){const j=job(i);passar(.5);j.fun=true;if(j.ok&&pedeCal(j)&&!j.avc){j.avc=1;return 'Funciona, mas saiu do ponto. Falta calibrar.'}if(j.ok&&j.raiz){j.pista=1;return 'Funcionou, mas '+raizDe(j)[2]}if(j.ok)return 'Funcionou. Pode entregar tranquilo.';
+ func(i){const j=job(i);passar(.5);j.fun=true;if(j.ok&&pedeCal(j)&&!j.avc){j.avc=1;return 'Funciona, mas saiu do ponto. Sem calibrar, o risco de voltar dobra.'}if(j.ok&&j.raiz){j.pista=1;return 'Funcionou, mas '+raizDe(j)[2]}if(j.ok)return 'Funcionou. Pode entregar tranquilo.';
   if(j.esc!==j.def)j.hip=j.hip.filter(d=>d!==j.esc);const g=j.esc===j.def;j.st='diag';j.esc=null;return g?'A gambiarra não segurou. De volta à bancada.':'O defeito continua: não era isso. A próxima peça sai do seu bolso.'},
  // causa raiz: volta à bancada atrás do defeito que queimou a peça
  investigar(i){const j=job(i);if(pedeCal(j))j.cal0=1;j.hip=EQ[j.eq].d.map(d=>d[0]).filter(d=>d!==j.def&&serve(j,d));j.def=j.raiz;j.raiz=0;j.pista=0;j.ft={};j.esc=null;j.seg=1;j.st='diag';j.fun=false;return 'Alguma coisa queimou essa peça. O quê?'},
@@ -413,7 +415,7 @@ const A={
   return 'Já combinamos o preço!'+(R()<.5?' '+muda1(c,1):'')},
  // perguntar ao cliente: repete, dá a dica, descarta um suspeito; se insistir demais, ele vai embora
  perguntar(i){const j=job(i),c=cliente(j.cid);if(!c)return '';if(j.st!=='novo'&&j.st!=='diag'||j.seg)return j.st==='final'?'“Já ficou pronto?”':'“E aí, como está indo?”';
-  const n=j.tq=(j.tq||0)+1,l=paci(c);if(n>l){sai(j);respd(-1.5);autd(c.r||S.base,-2);const m=muda1(c,1);retorna(c,false);return '“Chega de pergunta! Me devolve.” '+m}
+  const n=j.tq=(j.tq||0)+1,l=paci(c);if(j.tut&&n>l)return '“Já contei tudo o que sei.”';if(n>l){sai(j);respd(-1.5);autd(c.r||S.base,-2);const m=muda1(c,1);retorna(c,false);return '“Chega de pergunta! Me devolve.” '+m}
   const fim=n===l?' Já deu de pergunta, né?':'';const fora=j.hip.length>2?j.hip.filter(d=>d!==j.def&&d!==j.par&&d!==j.raiz):[],d=fora.length?pick(fora):0;if(d)j.hip=j.hip.filter(x=>x!==d);
   if(n===2)return `“${DICA[j.eq][j.def]}${fim}”${d?` Descartado: ${D(j.eq,d)[1].toLowerCase()}.`:''}`;return d?`“${D(j.eq,d)[1]}? Isso eu já olhei, não é.${fim}”`:`“Já contei tudo o que sei.${fim}”`},
  dan(i){const j=job(i);passar(1);S.cash-=25;j.dan--;return 'Estrago reparado.'},
@@ -422,9 +424,8 @@ const A={
   if(j.ctr&&S.ctr&&S.ctr.cid===c.id){S.ctr.ok++;if(S.ctr.ok>=S.ctr.n){S.ctr=null;c.t=0;diz('Contrato cumprido! '+nomeC(c)+' segue como parceiro.')}}
   const faltou=ls.filter(l=>!l[1]).flatMap(l=>f0[l[0]]);let s=82-ruim*(c.t===2?22:30);for(const k of ['limpo','acab','frete'])if(j.ex[k])s+=3;if(j.ex.ese)s+=5;if(j.pz<0&&!c.ex.includes('prazo'))s+=Math.max(-15,j.pz*1.5);if(j.dan)s-=8;s=clamp(Math.round(s),0,100);
   const bonus=j.ex.ese&&q.ram==='med'?r10(j.preco*(q.crit?.2:.08)):0;S.cash+=bonus;const r0=S.resp;if(!j.gar){const g=(s-50-S.resp*.22)/7;respd(g>0&&S.uni?g*1.15:g)};xp(j.eq,1);const a0=S.aut[c.r||S.base]||0;if(!j.gar)autd(c.r||S.base,ruim?-2*ruim:q.crit?5:3.5);const da=(S.aut[c.r||S.base]||0)-a0;
-  const f=riscoF({...j,esc:j.esc||j.def},j.pe)+j.dan*.1-(j.ex.limpo?.02:0);
   const vt=(a,b,mo)=>S.pend.push({t:(Math.floor(S.h/10)+1)*10+rnd(0,10),id:'volta',c:{cid:c.id,n:q.n,cli:j.cli,pr:j.preco,cp:D(j.eq,j.def)[2],mo,eq:j.eq,def:j.def,look:j.look,mod:j.mod,gar:(j.gar||0)+1,pior:R()<(j.raiz?.35:{orig:.05,par:.1,gam:.2,rep:.1,cal:.05}[j.pe])}});
-  if(!j.ok)vt(2,6,'nunca');else if(pedeCal(j)&&R()<.6)vt(6,30,'calib');else if(j.raiz&&R()<.9)vt(8,40,'raiz');else if(R()<voltaF(j,j.pe))vt(12,90,j.pe);
+  if(!j.ok)vt(2,6,'nunca');else if(j.raiz&&R()<.9)vt(8,40,'raiz');else if(R()<voltaF(j,j.pe))vt(12,90,pedeCal(j)&&R()<.5?'calib':j.pe);
   if(j.seg)autd(c.r||S.base,2);
   if(q.ram==='med'&&!j.ex.ese&&R()<(q.crit?.16:.03)+(j.pe==='gam'?.12:0))S.pend.push({t:S.h+rnd(15,80),id:'incid',c:{n:q.n,cli:j.cli}});
   let mu='';if(j.ctr||j.gar){}else if(!ruim){if(c.t&&R()<(admOn()?.8:.55))mu=muda1(c,-1)}else if(c.t===0||R()<(ruim>1?1:.5))mu=muda1(c,1);
@@ -483,7 +484,7 @@ const EVT={
  contrato:k=>{const c=cliente(k.cid);if(!c||S.ctr)return null;return{t:'Proposta de contrato',d:`${nomeC(c)} quer mandar ${k.n} equipamentos, um por dia. Complexidade ${['simples','média','alta'][k.nv-1]}. ${$$(k.v)} fixo por equipamento, não importa o defeito. Se a bancada estiver cheia quando um chegar, perde o contrato. Começa amanhã. O último tem um dia para ficar pronto.`,ctr:k,o:[op('Aceitar o contrato',`${k.n} × ${$$(k.v)}`,()=>{S.ctr={...k,ent:0,ok:0,fim:(dia()+k.n)*10};return 'Contrato fechado. O primeiro chega amanhã.'}),op('Agora não','',()=>'Fica para a próxima.')]}},
  quem:()=>({t:'Quem vai abrir a oficina?',d:'Escolha o seu personagem para esta partida.',quem:1,o:PERS.map((p,i)=>op(p.n,VANT[i],()=>{S.eu=i;vantagem(i);ev('nome');return ''}))}),
  nome:()=>({t:'Mestre da Gambiarra',d:'Escolha o nome da sua assistência.',o:NOMEL.map(n=>op(n,'',()=>{S.nome=n;ev('ramo');return ''}))}),
- ramo:()=>({t:'Assistência de quê?',d:'A primeira é por sua conta. Os outros ramos você compra depois.',o:Object.entries(BASE).map(([k,b])=>op(RAMO[k][0].toUpperCase()+RAMO[k].slice(1),`<b>${b.dif}.</b> ${b.d}. Caixa: ${$$(b.cx)}`,()=>{S.base=k;S.port=[k];S.cash=b.cx;S.aut={[k]:b.aut};povoa(k);ev('intro');return ''}))}),
+ ramo:()=>({ramo:1,t:'Assistência de quê?',d:'A primeira é por sua conta. Os outros ramos você compra depois.',o:Object.entries(BASE).map(([k,b])=>op(RAMO[k][0].toUpperCase()+RAMO[k].slice(1),`<b>${b.dif}.</b> ${b.d}. Caixa: ${$$(b.cx)}`,()=>{S.base=k;S.port=[k];S.cash=b.cx;S.aut={[k]:b.aut};povoa(k);ev('intro');return ''}))}),
  intro:()=>({t:S.nome,leg:1,d:'São só 10 pessoas na sua região, e cada uma se lembra de você. Repare na cara e no que elas pedem:',o:[op('Abrir as portas','',()=>{const e=Object.keys(EQ).filter(k=>EQ[k].ram===S.base&&!EQ[k].req);criar({eq:e[0],t:1,ur:0});criar({eq:S.base==='med'?'cafe':e[1],t:1,ur:1});return 'Seus primeiros clientes chegaram.'})]}),
  aperto:()=>S.cash>=0?null:({t:'Entrou no vermelho',d:`O caixa está em ${$$(S.cash)}. Se o dia virar assim, a próxima oferta do banco vem com juros bem maiores.`,o:[...(S.divs.some(d=>d.k===0)?[]:[oferta(0)]),...vendeF(),op('Seguir sem empréstimo','',()=>'Ainda dá tempo de virar.')]}),
  verm:()=>S.cash>=0?null:({t:'Dia fechado no vermelho',d:`O caixa está em ${$$(S.cash)}. Se amanhã fechar assim de novo, acabou.`,o:[...(S.divs.some(d=>d.k===1)?[]:[oferta(1)]),...vendeF(),op('Dar um jeito até amanhã','',()=>'Um dia para virar o jogo.')]}),
