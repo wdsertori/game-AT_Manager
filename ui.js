@@ -486,13 +486,16 @@ const gBtn=()=>{const N=window.NUV;if(!/(^|\.)github\.io$|^localhost$/.test(loca
  if(!N.user)return `<button class="gg"><span>G</span><b>Entrar com Google<small>Opcional: guarda seu jogo na nuvem</small></b><i>Entrar</i></button>`;
  return `<button class="gg on"><span>G</span><b>${esc(N.user.nome||N.user.email)}<small>${NV.estado==='erro'?'Falhou ao salvar. Tenta de novo sozinho.':NV.envio?'Salvo na nuvem às '+hm(NV.envio):NV.conf?'Conectado':'Conferindo a nuvem…'}</small></b><i>Sair</i></button>`};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const atCfg=()=>abreCfg(1);
+const splashG=()=>{const d=$('#splash .lg2');if(d)d.innerHTML=gBtn()},atCfg=()=>{abreCfg(1);splashG()};
+// entrar ou sair da conta Google; se a página recarregar por causa disso, não repete o vídeo
+const clicaG=()=>{if(!window.NUV)return;if(NUV.user)return NUV.sair();if($('#splash'))try{sessionStorage.setItem('semVideo','1')}catch(e){}NUV.entrar().catch(e=>{NV.estado='erro';atCfg()})};
+const FRASES=['Organizando a bancada','Pagando os impostos','Desentortando a chave de fenda','Procurando o 10 mm que sumiu','Soprando a poeira da placa','Passando fita isolante em tudo','Testando se está na tomada','Lendo o manual... mentira','Contando os parafusos que sobraram','Dando um tapinha para ver se volta','Esquentando o ferro de solda','Convencendo o cliente de que não é a pilha','Desenrolando a extensão','Desligando e ligando de novo','Fazendo café para a equipe','Escondendo a gambiarra do fiscal','Calibrando o olhômetro','Negociando o aluguel da garagem'];
 function salvaNuvem(ja){if(!window.NUV?.user||!S||!NV.conf)return;clearTimeout(NV.t);const go=async()=>{try{await NUV.gravar(JSON.stringify(S),{dia:dia(),nome:S.nome||'',h:S.h});NV.envio=Date.now();NV.estado='ok'}catch(e){NV.estado='erro'}atCfg()};if(ja)go();else NV.t=setTimeout(go,Math.max(1500,40000-(Date.now()-NV.envio)))}
 function escolheSave(d){const w=document.createElement('div');w.id='cfg';const dn=d.em?.toDate?d.em.toDate().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
  w.innerHTML=`<div class="cx"><h2>Jogo salvo na nuvem</h2><p class="nt2">Na sua conta: <b>${esc(d.nome||'sem nome')}</b>, dia ${d.dia||1}${dn?' · salvo em '+dn:''}.<br>Neste aparelho: <b>${esc(S.nome||'sem nome')}</b>, dia ${dia()}.</p><button data-n="nuv"><span>☁</span><b>Continuar o da nuvem</b></button><button data-n="loc"><span>📱</span><b>Ficar com o deste aparelho<small>Substitui o da nuvem</small></b></button></div>`;
  w.addEventListener('click',x=>{x.stopPropagation();const b=x.target.closest('[data-n]');if(!b)return;if(b.dataset.n==='nuv'){try{localStorage.setItem(CH,d.s);localStorage.setItem('cg-salvo-em',String(Date.now()))}catch(e){}location.reload()}else{NV.conf=true;w.remove();salvaNuvem(true)}});$('#cfg')?.remove();document.body.appendChild(w)}
 addEventListener('nuv',async()=>{if(!window.NUV?.user){NV.conf=false;NV.envio=0;atCfg();return}atCfg();if(NV.conf||NV.lendo)return;NV.lendo=1;
- try{const d=await NUV.ler();if(!d||(S&&d.s===JSON.stringify(S))){NV.conf=true;if(!d)salvaNuvem(true)}else if(!S||!S.nome){try{localStorage.setItem(CH,d.s)}catch(e){}location.reload()}else escolheSave(d)}catch(e){NV.estado='erro'}NV.lendo=0;atCfg()});
+ try{const d=await NUV.ler();if(!d||(S&&d.s===JSON.stringify(S))){NV.conf=true;if(!d)salvaNuvem(true)}else if(!S||!S.nome){try{localStorage.setItem(CH,d.s);sessionStorage.setItem('semVideo','1')}catch(e){}location.reload()}else escolheSave(d)}catch(e){NV.estado='erro'}NV.lendo=0;atCfg()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&NV.conf)salvaNuvem(true)});
 const salvaCfg=()=>{try{localStorage.setItem('cg-cfg',JSON.stringify(CFG))}catch(e){}};
 const vib=p=>{try{CFG.vib&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
@@ -511,9 +514,9 @@ document.addEventListener('visibilitychange',()=>{try{if(document.hidden)SOM.ac?
 addEventListener('keydown',x=>{if(x.key==='Escape'&&$('#cfg')&&!$('#cfg [data-n]'))$('#cfg').remove()});
 function abreCfg(re){let d=$('#cfg');if(d){d.remove();if(!re)return}else if(re)return;d=document.createElement('div');d.id='cfg';const lin=(k,n,ic)=>`<button data-c="${k}" class="${CFG[k]?'on':''}"><span>${ic}</span><b>${n}</b><i>${CFG[k]?'Ligado':'Desligado'}</i></button>`;
  d.innerHTML=`<div class="cx"><h2>Configurações</h2>${lin('mus','Música','♪')}${lin('som','Sons','🔊')}${lin('vib','Vibração','📳')}${gBtn()}${S?.nome&&!S.evs.length?'<button data-tut><span>🔧</span><b>Rever o tutorial</b></button>':''}<button class="fc">Fechar</button></div>`;
- d.addEventListener('click',x=>{x.stopPropagation();const b=x.target.closest('[data-c]');if(b){const k=b.dataset.c;CFG[k]=!CFG[k];SOM.on=CFG.som;salvaCfg();if(k==='mus')musica();if(k==='som'&&CFG.som){ac_();som('bip')}if(k==='vib')vib(40);d.remove();abreCfg();return}if(x.target.closest('[data-tut]')){d.remove();S.tut={f:{},rev:1};ui.tab='oficina';ui.job=0;return tela()}if(x.target.closest('.gg')&&window.NUV){if(NUV.user){NUV.sair()}else{NUV.entrar().catch(e=>{NV.estado='erro';atCfg()})}return}if(x.target===d||x.target.closest('.fc'))d.remove()});document.body.appendChild(d)}
+ d.addEventListener('click',x=>{x.stopPropagation();const b=x.target.closest('[data-c]');if(b){const k=b.dataset.c;CFG[k]=!CFG[k];SOM.on=CFG.som;salvaCfg();if(k==='mus')musica();if(k==='som'&&CFG.som){ac_();som('bip')}if(k==='vib')vib(40);d.remove();abreCfg();return}if(x.target.closest('[data-tut]')){d.remove();S.tut={f:{},rev:1};ui.tab='oficina';ui.job=0;return tela()}if(x.target.closest('.gg'))return clicaG();if(x.target===d||x.target.closest('.fc'))d.remove()});document.body.appendChild(d)}
 addEventListener('click',x=>{if(!x.target.closest('#snd'))return;x.stopPropagation();abreCfg()},true);
-addEventListener('pointerdown',()=>{if(CFG.som||CFG.mus){ac_();musica()}},{capture:true,once:true});
+{const liga=()=>{if($('#splash video'))return;removeEventListener('pointerdown',liga,true);if(CFG.som||CFG.mus){ac_();musica()}};addEventListener('pointerdown',liga,true)}
 const LOJA_A=['cadeira','pc','banco','quitar','loja','cartao','rede','anuncio','mudar','uniforme','adm','cursoAdm','contratar','abrirEmp','melhorar'];
 function somAc(a,j,d0,c0,m){if(j&&j.dan>(d0||0)){som('paf');efeito('fumaca');return}
  if(a==='entregar'){if(S.cash>c0&&!/faltou|ruim|reclam/i.test(m||'')){som('ok');efeito('estrelas')}else som('moeda');return}
@@ -614,12 +617,18 @@ setInterval(()=>{if(dedo||!ui.run||ui.busy||document.hidden)return;const ids=S.j
  if(n&&!S.tecs.length&&!S.adm&&!S.emp.length){ui.run=false;ui.sel=n.id}tela()},450);
 addEventListener('resize',()=>S&&cena());
 function start(d){let s=d?.S;if(!s)try{s=JSON.parse(localStorage.getItem(CH))}catch(e){}S=migra(s);tela();
- // abertura: a logo; toque para entrar (depois vem a porta abrindo)
- if(!document.getElementById('splash')&&!localStorage.getItem('testes')){document.body.insertAdjacentHTML('beforeend','<div id="splash" role="button" aria-label="Toque para começar"><img src="logo.webp" alt="Mestre da Gambiarra Tycoon"><b>Toque para começar</b></div>');
-  const sp=document.getElementById('splash'),vai=()=>{if(sp.classList.contains('sai'))return;sp.classList.add('sai');setTimeout(()=>sp.remove(),520);if(S.nome&&!S.evs.length)abre();tela()};
-  // na primeira vez, o toque toca o vídeo de abertura (com som); depois, o toque já entra no jogo
-  let viu=0;try{viu=localStorage.getItem('viuAbertura')}catch(e){}
-  sp.addEventListener('click',e=>{if(viu||calmo||sp.querySelector('video'))return e.target.closest('.pula')||!sp.querySelector('video')?vai():0;viu=1;try{localStorage.setItem('viuAbertura','1')}catch(e){}
-   sp.innerHTML='<video src="abertura.mp4" playsinline autoplay></video><button class="pula">Pular</button>';const v=sp.querySelector('video');v.onended=vai;v.onerror=vai;v.play().catch(()=>{v.muted=true;v.play().catch(vai)});sp.querySelector('.pula').onclick=ev=>{ev.stopPropagation();vai()}});if(calmo)vai()}}
+ // abertura: vídeo com carregamento de mentirinha, depois a logo com o login e o botão de começar
+ if(!document.getElementById('splash')&&!localStorage.getItem('testes')){document.body.insertAdjacentHTML('beforeend','<div id="splash"></div>');const sp=$('#splash');
+  const inicio=()=>{if(sp.dataset.f)return;sp.dataset.f='inicio';clearInterval(iv);sp.innerHTML=`<img src="logo.webp" alt="Mestre da Gambiarra Tycoon"><div class="lg2"></div><button class="ini">${S.nome&&!S.evs.length?'Continuar':'Começar'}</button>`;splashG()};
+  const vai=()=>{if(sp.classList.contains('sai'))return;try{sessionStorage.removeItem('semVideo')}catch(e){}sp.classList.add('sai');setTimeout(()=>sp.remove(),520);if(S.nome&&!S.evs.length)abre();tela()};
+  sp.addEventListener('click',e=>{const v=sp.querySelector('video');if(e.target.closest('.ini'))return vai();if(e.target.closest('.sm')&&v){v.muted=false;v.play().catch(()=>{});e.target.closest('.sm').remove();return}if(e.target.closest('.gg'))clicaG()});
+  let iv=0,pula=calmo;try{pula=pula||sessionStorage.getItem('semVideo')}catch(e){}
+  if(pula)inicio();else{const fr=[...FRASES].sort(()=>Math.random()-.5);sp.innerHTML='<video src="abertura.mp4" playsinline autoplay preload="auto"></video><div class="cg"><p role="status"></p><div class="cb"><i></i></div></div>';
+   const v=sp.querySelector('video'),p=sp.querySelector('.cg p'),b=sp.querySelector('.cb i');v.onended=inicio;v.onerror=inicio;
+   const som_=()=>{if(CFG.som&&!sp.querySelector('.sm'))sp.insertAdjacentHTML('beforeend','<button class="sm">🔊 Ligar o som</button>')};
+   v.muted=!CFG.som;v.play().catch(()=>{if(sp.dataset.f)return;v.muted=true;som_();v.play().catch(()=>{})});
+   // a barra anda com o vídeo, aos trancos; se ele travar por 6 s, libera o jogo
+   let ut=-1,q=performance.now();const passo=()=>{const d=v.duration||9.4,t=v.currentTime,x=Math.min(1,t/d);if(t!==ut){ut=t;q=performance.now()}else if(performance.now()-q>6000)return inicio();
+    const n=8,k=Math.min(n-1,Math.floor(x*n)),fx=Math.min(1,(x*n-k)*1.7);b.style.width=Math.min(99,(k+fx)/n*100)+'%';const f=k===n-1?'Quase lá. Só falta achar o parafuso que sobrou':fr[k];if(p.textContent!==f+'...')p.textContent=f+'...'};passo();iv=setInterval(passo,120)}}}
 window.claude?.hot?.snapshot?.(()=>({S}));window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }</script></body></html>
