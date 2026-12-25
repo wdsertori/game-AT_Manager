@@ -1,6 +1,6 @@
 // ===== cidade: mapa navegável com as lojas; cada prédio abre o que ele vende =====
 const CPRED={ferr:{n:'Loja de ferramentas',d:'Chaves, multímetro e tudo de bancada.'},dist:{n:'Distribuidora de peças',d:'Lotes de peças para o estoque, mais baratos que na hora.'},mov:{n:'Loja de móveis e reformas',d:'Bancadas, cadeiras de espera e o computador.'},
- agen:{n:'Agência de empregos',d:'Técnicos e recepção para a sua equipe.'},banco:{n:'Banco',d:'Empréstimo quando quiser. Quanto mais respeito, menor o juro.'},esc:{n:'Escola Técnica',d:'Cursos rápidos, de 2 noites.'},fac:{n:'Faculdade',d:'Cursos longos: Engenharia e Administração.'},
+ agen:{n:'Agência de empregos',d:'Técnicos e recepção para a sua equipe.'},banco:{n:'Banco',d:'Empréstimo quando quiser. Quanto mais respeito, menor o juro.'},esc:{n:'Escola Técnica',d:'Cursos de 2 aulas para funcionários.'},fac:{n:'Faculdade',d:'Engenharia e Administração, 5 aulas.'},
  praca:{n:'Praça',d:'Marketing: o que você contrata aparece aqui na praça.'},imob:{n:'Ponto à venda',d:'Mudar a empresa para um ponto maior.'},futuro:{n:'Lote à venda',d:'Para a sua próxima empresa.'}};
 const CBASE={x:446,y:838,w:873,iw:904,ih:860},CVB={x:0,y:150,w:2048,h:1700},CPRACA={c:[1065,765],q:[[914,768],[1075,654],[1214,761],[1056,878]]};
 const cesc_=l=>l.w*1.08/CBASE.w,ctopo=l=>l.B[1]-CBASE.y*cesc_(l)+(l.p==='e_eng'?0:l.p==='escritorio'?60:l.p==='faculdade'?120:150)*cesc_(l);
@@ -68,8 +68,7 @@ function pCidade(){const P=ui.pred,vai=k=>`<button class="cd" data-a="pred|${k}"
  const vol=`<div class="cdh"><button class="b" data-a="pred|">← Cidade</button><div><b>${CPRED[P]?.n||S.nome}</b><small>${CPRED[P]?.d||''}</small></div></div>`;
  if(P==='ferr')return vol+pLoja({aba:'inst'});if(P==='dist')return vol+pLoja({aba:'estr',so:'dist'});if(P==='mov')return vol+pLoja({aba:'estr',so:'mov'});if(P==='imob')return vol+pLoja({aba:'estr',so:'imob'});
  if(P==='agen')return vol+pLoja({aba:'equipe'});if(P==='praca')return vol+pLoja({aba:'mkt'});if(P==='banco')return vol+pBanco();
- if(P==='esc')return vol+`<div class="cdl">${['Elétrica','Mecânica','Marketing','Gestão','Negociação','Liderança'].map(n=>`<div class="cd f"><b>${n}</b><small>2 noites · até +2 pontos na área</small></div>`).join('')}</div><p class="lg">Os cursos chegam junto com a noite do jogo.</p>`;
- if(P==='fac')return vol+`<div class="cdl"><div class="cd f"><b>Engenharia</b><small>Experiência em todos os aparelhos até o nível 3</small></div><div class="cd f"><b>Administração</b><small>Gestão, negociação, liderança e marketing</small></div></div><p class="lg">Os cursos chegam junto com a noite do jogo.</p>`;
+ if(P==='esc')return vol+pCurso('tec');if(P==='fac')return vol+pCurso('fac');
  if(P==='casa')return vol+`<p class="lg">Esta é a sua oficina.</p>${bt('tab|oficina','Voltar para a oficina','','p')}`;
  return vol+`<p class="lg">Lote livre. Quando der para ter mais de uma empresa, ele vai estar à venda aqui.</p>`}
 // banco: empréstimo a qualquer hora; respeito alto, juro menor

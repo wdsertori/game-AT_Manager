@@ -49,8 +49,8 @@ function salaMonta(ui,j,nv,ent,fx){const nm=salaDe(),C=SALA[nm];ISO.proj(nm);con
  if(alvo&&chao){const pos=ISO.piso(C.chao.u,C.chao.v);obj.push({y:pos[1],g:`<g transform="translate(${pos[0].toFixed(1)} ${pos[1].toFixed(1)}) scale(${C.esc})">${ISO.eq(alvo.id,alvo.st,{vira:1})}</g>`});if(alvo.st==='fumaca'){const f=ISO.info(alvo.id,{vira:1}).fumacaXY;fumo.push([pos[0]+f[0]*C.esc,pos[1]+f[1]*C.esc])}}
  // seu técnico, colegas e recepção
  const eu_=eu(),[te,tp,tf]=emoTec(fx,j,ent);gente.push({o:chibiDe(eu_,'tecnico'),p:C.tec,e:te,pose:tp,efs:tf,seed:3});
- S.tecs.slice(0,2).forEach((t,i)=>{const q=t.j&&job(t.j);gente.push({o:chibiDe(APAR[t.n]||REC,'tecnico'),p:C.col[i],e:'neutro',pose:q?'conserta':'parado',seed:11+i})});
- if(S.adm)gente.push({o:{...chibiDe(S.admN>=3?ADMX:REC,'adm'),fone:true},p:C.adm,e:'neutro',pose:'parado',seed:21});
+ S.tecs.filter(t=>!aus(t.f)).slice(0,2).forEach((t,i)=>{const q=t.j&&job(t.j);gente.push({o:chibiDe(APAR[t.n]||REC,'tecnico'),p:C.col[i],e:'neutro',pose:q?'conserta':'parado',seed:11+i})});
+ if(S.adm&&!aus(S.admF))gente.push({o:{...chibiDe(S.admN>=3?ADMX:REC,'adm'),fone:true},p:C.adm,e:'neutro',pose:'parado',seed:21});
  // clientes: quem está sendo atendido, quem espera ou quem veio buscar
  const cl=[];if(j&&cliente(j.cid))cl.push({c:cliente(j.cid),j,h:humor(j),a:`perg|${j.id}`});
  else if(ent)cl.push({c:cliente(ent.cid),hu:ent.hu});
